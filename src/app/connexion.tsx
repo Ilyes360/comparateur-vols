@@ -1,15 +1,16 @@
-import { Stack, useRouter, type Href } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/primary-button';
+import { ThemeSwitch } from '@/components/theme-switch';
 import { MaxContentWidth } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-context';
 import { useTheme } from '@/hooks/use-theme';
 
 export default function LoginScreen() {
   const theme = useTheme();
-  const router = useRouter();
   const auth = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
@@ -23,8 +24,6 @@ export default function LoginScreen() {
     try {
       if (mode === 'login') await auth.login(email, password);
       else await auth.register(email, password);
-      if (router.canGoBack()) router.back();
-      else router.replace('/compte' as Href);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'La connexion a échoué.');
     } finally {
@@ -35,15 +34,19 @@ export default function LoginScreen() {
   const title = mode === 'login' ? 'Connexion' : 'Créer un compte';
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      <Stack.Screen options={{ title }} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: theme.background }]} edges={['top', 'left', 'right']}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         <View style={styles.column}>
+          <ThemeSwitch />
           <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
             {title}
           </Text>
           <Text style={[styles.help, { color: theme.textSecondary }]}>
-            Les alertes de prix sont privées. Chaque compte ne voit que les siennes.
+            L’application s’ouvre ici. Ensuite, comparez les prix et enregistrez une alerte sur votre compte.
+          </Text>
+          <Text style={[styles.help, { color: theme.textSecondary }]}>
+            Démonstration : alice@demo.comparateur, mot de passe Alice-2026. Ou bruno@demo.comparateur, mot de passe Bruno-2026.
           </Text>
           <View style={[styles.switch, { backgroundColor: theme.backgroundElement }]}>
             <ModeButton label="J’ai un compte" selected={mode === 'login'} onPress={() => setMode('login')} />
@@ -81,7 +84,7 @@ export default function LoginScreen() {
           <PrimaryButton label={pending ? 'Patientez…' : title} onPress={submit} disabled={pending} />
         </View>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -101,14 +104,16 @@ function ModeButton({ label, selected, onPress }: { label: string; selected: boo
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center' },
-  content: { alignItems: 'center', width: '100%', paddingBottom: 32 },
-  column: { width: '100%', maxWidth: MaxContentWidth, padding: 20, gap: 12 },
+  screen: { flex: 1 },
+  scroll: { flex: 1, alignSelf: 'stretch' },
+  content: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 20, paddingBottom: 32 },
+  column: { width: '100%', maxWidth: MaxContentWidth, paddingTop: 20, gap: 12 },
   title: { fontSize: 32, fontWeight: '800' },
   help: { fontSize: 15, lineHeight: 21 },
-  switch: { flexDirection: 'row', borderRadius: 14, padding: 4, gap: 4 },
+  switch: { flexDirection: 'row', width: '100%', borderRadius: 14, padding: 4, gap: 4 },
   mode: {
     flex: 1,
+    minWidth: 0,
     minHeight: 44,
     borderRadius: 10,
     alignItems: 'center',

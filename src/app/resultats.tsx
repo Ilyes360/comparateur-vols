@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OfferCard } from '@/components/offer-card';
 import { PrimaryButton } from '@/components/primary-button';
@@ -30,6 +31,7 @@ export default function ResultsScreen() {
   const query = useFlightSearch(search);
   const online = useOnline();
   const auth = useAuth();
+  const insets = useSafeAreaInsets();
   const [sort, setSort] = useState<SortKey>('price');
   const [directOnly, setDirectOnly] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -46,14 +48,12 @@ export default function ResultsScreen() {
 
   async function saveAlert() {
     if (!search) return;
-    if (auth.status !== 'authenticated') {
-      router.push('/connexion' as Href);
-      return;
-    }
+    const token = auth.status === 'authenticated' || auth.status === 'unreachable' ? auth.token : null;
+    if (!token) return;
     setSaving(true);
     setNotice('');
     try {
-      await createAlert(auth.token, search);
+      await createAlert(token, search);
       await queryClient.invalidateQueries({ queryKey: ['alerts'] });
       const notified = await notifyAlertSaved('Alerte enregistrée', `${search.origin} → ${search.destination}`);
       setNotice(
@@ -129,21 +129,6 @@ export default function ResultsScreen() {
                 <Text style={[styles.count, { color: theme.textSecondary }]}>
                   {offers.length} offre{offers.length > 1 ? 's' : ''}
                 </Text>
-                <PrimaryButton
-                  label={saving ? 'Enregistrement…' : 'Créer une alerte'}
-                  onPress={() => void saveAlert()}
-                  disabled={saving}
-                  accessibilityLabel={
-                    auth.status === 'authenticated'
-                      ? 'Créer une alerte pour ce trajet'
-                      : 'Se connecter pour créer une alerte'
-                  }
-                />
-                {notice ? (
-                  <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: theme.text }]}>
-                    {notice}
-                  </Text>
-                ) : null}
               </View>
             }
             ListEmptyComponent={
@@ -168,6 +153,29 @@ export default function ResultsScreen() {
             )}
           />
         )}
+        {validation.ok ? (
+          <View
+            style={[
+              styles.footer,
+              { borderTopColor: theme.line, backgroundColor: theme.background, paddingBottom: Math.max(insets.bottom, 12) },
+            ]}>
+            {notice ? (
+              <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: theme.text }]}>
+                {notice}
+              </Text>
+            ) : (
+              <Text style={[styles.notice, { color: theme.textSecondary }]}>
+                L’alerte sera enregistrée sur votre compte.
+              </Text>
+            )}
+            <PrimaryButton
+              label={saving ? 'Enregistrement…' : 'Créer une alerte'}
+              onPress={() => void saveAlert()}
+              disabled={saving}
+              accessibilityLabel="Créer une alerte pour ce trajet"
+            />
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -215,8 +223,8 @@ function FilterChip({ label, selected, onPress }: { label: string; selected: boo
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center' },
-  column: { flex: 1, width: '100%', maxWidth: MaxContentWidth },
+  screen: { flex: 1 },
+  column: { flex: 1, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
   summary: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4, gap: 2 },
   summaryTitle: { fontSize: 20, fontWeight: '800' },
   summaryMeta: { fontSize: 14 },
@@ -225,8 +233,10 @@ const styles = StyleSheet.create({
   list: { flex: 1 },
   listContent: { paddingHorizontal: 20, paddingBottom: 32 },
   header: { gap: 12, paddingTop: 12, paddingBottom: 12 },
-  filters: { flexDirection: 'row', gap: 8 },
+  filters: { flexDirection: 'row', width: '100%', gap: 8 },
   chip: {
+    flexShrink: 1,
+    minWidth: 0,
     minHeight: 44,
     borderWidth: 1,
     borderRadius: 999,
@@ -235,6 +245,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   notice: { fontSize: 14, lineHeight: 20 },
+  footer: { borderTopWidth: 1, paddingHorizontal: 20, paddingTop: 12, gap: 8 },
   count: { fontSize: 13, fontWeight: '700' },
   separator: { height: 10 },
 });

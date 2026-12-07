@@ -1,4 +1,4 @@
-import { Stack, useRouter, type Href } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -16,7 +16,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export default function AccountScreen() {
   const theme = useTheme();
-  const router = useRouter();
   const auth = useAuth();
   const online = useOnline();
   const queryClient = useQueryClient();
@@ -44,7 +43,6 @@ export default function AccountScreen() {
     setActionError('');
     try {
       await auth.removeAccount();
-      router.replace('/');
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Le compte n’a pas pu être supprimé.');
     }
@@ -53,7 +51,7 @@ export default function AccountScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <Stack.Screen options={{ title: 'Compte' }} />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <View style={styles.column}>
           <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
             Compte
@@ -76,7 +74,9 @@ export default function AccountScreen() {
               <Text style={[styles.body, { color: theme.text }]}>
                 Connectez-vous pour retrouver vos alertes. Deux comptes de démonstration sont prêts : Alice et Bruno.
               </Text>
-              <PrimaryButton label="Se connecter" onPress={() => router.push('/connexion' as Href)} />
+              <Text style={[styles.body, { color: theme.textSecondary }]}>
+                Revenez à l’écran de connexion pour ouvrir un compte.
+              </Text>
             </View>
           ) : (
             <View style={styles.block}>
@@ -102,7 +102,7 @@ export default function AccountScreen() {
               ) : alerts.data && alerts.data.length === 0 ? (
                 <StateMessage
                   title="Aucune alerte"
-                  message="Depuis les résultats d’une recherche, enregistrez le trajet pour le retrouver ici."
+                  message="Sur les résultats, « Créer une alerte » enregistre ce trajet sur votre compte."
                 />
               ) : (
                 <View style={styles.alerts}>
@@ -119,7 +119,7 @@ export default function AccountScreen() {
               <PrimaryButton
                 label="Se déconnecter"
                 onPress={() => {
-                  void auth.logout().then(() => router.replace('/'));
+                  void auth.logout();
                 }}
               />
               {confirmDelete ? (
@@ -177,15 +177,16 @@ function AlertCard({ alert, onDelete }: { alert: PriceAlert; onDelete: () => voi
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center' },
-  content: { alignItems: 'center', width: '100%', paddingBottom: 40 },
-  column: { width: '100%', maxWidth: MaxContentWidth, padding: 20, gap: 12 },
+  screen: { flex: 1 },
+  scroll: { flex: 1, alignSelf: 'stretch' },
+  content: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 20, paddingBottom: 40 },
+  column: { width: '100%', maxWidth: MaxContentWidth, paddingTop: 20, gap: 12 },
   title: { fontSize: 32, fontWeight: '800' },
   label: { fontSize: 13, fontWeight: '700' },
   body: { fontSize: 16, lineHeight: 22 },
   email: { fontSize: 18, fontWeight: '700' },
   section: { fontSize: 20, fontWeight: '800', marginTop: 8 },
-  block: { gap: 12 },
+  block: { width: '100%', gap: 12 },
   loading: { paddingVertical: 24, alignItems: 'center', gap: 8 },
   alerts: { gap: 10 },
   card: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 4 },
