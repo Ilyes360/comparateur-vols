@@ -22,7 +22,7 @@ Dans un autre, l’application :
 npm start
 ```
 
-Le trajet Paris → New York est déjà rempli. « Comparer les prix » affiche cinq offres de démonstration tant que le serveur n’a pas de clés Amadeus.
+L’application s’ouvre sur la connexion. Le trajet Paris → New York est déjà rempli. « Comparer les prix » interroge Google Flights et affiche les offres réelles. « Créer une alerte », en bas des résultats, enregistre ce trajet sur le compte connecté.
 
 Sur un téléphone, remplacez `localhost` dans `.env` par l’adresse de la machine (`EXPO_PUBLIC_API_URL`), puis relancez Expo. Le serveur écoute sur toutes les interfaces, port 8787. Sur l’émulateur Android : `http://10.0.2.2:8787`.
 
@@ -35,21 +35,11 @@ Le serveur crée deux comptes au démarrage, chacun avec une alerte différente.
 | Alice | alice@demo.comparateur | Alice-2026 | Paris → New York |
 | Bruno | bruno@demo.comparateur | Bruno-2026 | Lyon → Barcelone |
 
-Alice ne voit pas l’alerte de Bruno, et l’inverse. La suppression du compte retire le compte, sa session et ses alertes. On peut aussi créer un compte depuis l’écran Connexion, puis le supprimer depuis Compte.
+Alice ne voit pas l’alerte de Bruno, et l’inverse. La suppression du compte retire le compte, sa session et ses alertes. On peut aussi créer un compte depuis l’écran de connexion, puis le supprimer depuis Compte. Le bouton « Ouvrir cette offre » ouvre cette offre sur Google Flights. Retour, ou la fermeture de cette fenêtre, revient à l’application.
 
 ## Prix réels
 
-Sans clés, le serveur répond en mode démonstration.
-
-Pour interroger Amadeus, copiez `server/.env.example` vers `server/.env` :
-
-```bash
-AMADEUS_CLIENT_ID=...
-AMADEUS_CLIENT_SECRET=...
-AMADEUS_HOST=test
-```
-
-Les clés restent dans `server/.env`, jamais dans l’application. L’environnement `test` renvoie des offres d’exemple Amadeus.
+La recherche interroge Google Flights. Chaque offre reprend les vols, horaires et prix renvoyés, et son lien ouvre cette offre précise. Aucune clé n’est nécessaire. Un aller-retour peut prendre une vingtaine de secondes.
 
 ## Architecture
 
@@ -68,12 +58,12 @@ Un écran de données a cinq états : contenu, chargement, vide, erreur, hors-li
 
 ## Choix techniques
 
-- Backend perso en Node, plutôt qu’un service hébergé : la recherche Amadeus et les comptes tiennent dans le même serveur, et les clés ne quittent pas la machine.
+- Backend perso en Node : la recherche Google Flights et les comptes tiennent dans le même serveur. L’application ne parle pas directement à Google.
 - Mots de passe hashés avec scrypt. Le jeton de session dure sept jours et vit dans SecureStore sur le téléphone. Sur le web de développement, SecureStore n’existe pas : le jeton reste dans `sessionStorage`.
 - Préférence d’apparence dans AsyncStorage. Ce n’est pas un secret.
 - Position : permission « lorsque l’app est utilisée », pour remplir l’aéroport de départ le plus proche. Pas de suivi en arrière-plan.
 - Notification locale une seconde après l’enregistrement d’une alerte. Pas de notification push.
-- Le bouton « Comparer pour réserver » ouvre Kayak avec le même trajet.
+- Le bouton « Ouvrir cette offre » ouvre la page Google Flights de ces vols.
 
 ## Build installable
 

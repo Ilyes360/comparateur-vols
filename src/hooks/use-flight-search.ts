@@ -8,5 +8,6 @@ export function useFlightSearch(search: FlightSearch | null) {
     queryKey: ['flights', search],
     queryFn: () => fetchFlights(search as FlightSearch),
     enabled: search !== null,
+    staleTime: 5 * 60 * 1000,
   });
 }

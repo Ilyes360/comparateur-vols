@@ -39,9 +39,10 @@ export type FlightOffer = {
   airlineName: string;
   outbound: FlightItinerary;
   inbound?: FlightItinerary;
+  bookingUrl?: string;
 };
 
-export type PriceSource = 'demonstration' | 'amadeus-test' | 'amadeus';
+export type PriceSource = 'google-flights' | 'demonstration' | 'amadeus-test' | 'amadeus';
 
 export type FlightSearchResponse = {
   source: PriceSource;

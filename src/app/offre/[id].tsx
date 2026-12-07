@@ -7,13 +7,12 @@ import { SourceNote } from '@/components/source-note';
 import { StateMessage } from '@/components/state-message';
 import { MaxContentWidth } from '@/constants/theme';
 import { formatMinutes } from '@/domain/contract';
-import type { FlightItinerary, FlightSearch, FlightSegment } from '@/domain/contract';
+import type { FlightItinerary, FlightOffer, FlightSegment } from '@/domain/contract';
 import { dayOffset, formatIsoDate, formatPrice, formatTime, stopsLabel } from '@/domain/format';
 import { searchFromParams } from '@/domain/params';
 import { useFlightSearch } from '@/hooks/use-flight-search';
 import { useOnline } from '@/hooks/use-online';
 import { useTheme } from '@/hooks/use-theme';
-import { bookingUrl } from '@/lib/booking';
 
 export default function OfferScreen() {
   const theme = useTheme();
@@ -26,14 +25,20 @@ export default function OfferScreen() {
   const online = useOnline();
   const offer = query.data?.offers.find((item) => item.id === id);
 
-  async function reserve(current: FlightSearch) {
-    await WebBrowser.openBrowserAsync(bookingUrl(current));
+  async function reserve(url: string) {
+    await WebBrowser.openBrowserAsync(url, {
+      createTask: false,
+      showInRecents: false,
+      useProxyActivity: false,
+      dismissButtonStyle: 'close',
+      presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
+    });
   }
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <Stack.Screen options={{ title: search ? `${search.origin} → ${search.destination}` : 'Offre' }} />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <View style={styles.column}>
           {!validation.ok ? (
             <StateMessage title="Offre introuvable" message={validation.message} actionLabel="Retour" onAction={() => router.back()} />
@@ -78,9 +83,13 @@ export default function OfferScreen() {
               {offer.inbound && search.returnDate ? (
                 <ItineraryBlock title="Retour" date={search.returnDate} itinerary={offer.inbound} />
               ) : null}
-              <PrimaryButton label="Comparer pour réserver" onPress={() => reserve(search)} />
+              <PrimaryButton
+                label="Ouvrir cette offre"
+                onPress={() => offer.bookingUrl && reserve(offer.bookingUrl)}
+                disabled={!offer.bookingUrl}
+              />
               <Text style={[styles.legal, { color: theme.textSecondary }]}>
-                Ouvre Kayak avec ce trajet. Cette application compare les prix et ne vend pas de billets.
+                Ouvre cette offre sur Google Flights, avec les mêmes vols. Retour, ou la croix de cette fenêtre, ramène ici.
               </Text>
             </View>
           )}
@@ -114,7 +123,7 @@ function ItineraryBlock({
         {itinerary.segments.map((segment, index) => (
           <View key={`${segment.flightNumber}-${segment.departureAt}`}>
             {index > 0 ? <Layover previous={itinerary.segments[index - 1]} next={segment} /> : null}
-            <SegmentRow segment={segment} />
+            <SegmentRow segment={segment} referenceDate={itinerary.segments[0]?.departureAt.slice(0, 10) ?? date} />
           </View>
         ))}
       </View>
@@ -122,9 +131,11 @@ function ItineraryBlock({
   );
 }
 
-function SegmentRow({ segment }: { segment: FlightSegment }) {
+function SegmentRow({ segment, referenceDate }: { segment: FlightSegment; referenceDate: string }) {
   const theme = useTheme();
   const offset = dayOffset(segment.departureAt, segment.arrivalAt);
+  const departureDay = segment.departureAt.slice(0, 10);
+  const anotherDay = departureDay !== referenceDate;
 
   return (
     <View style={styles.segment}>
@@ -136,6 +147,7 @@ function SegmentRow({ segment }: { segment: FlightSegment }) {
       <View style={styles.segmentText}>
         <Text style={[styles.time, { color: theme.text }]}>
           {formatTime(segment.departureAt)} {segment.from}
+          {anotherDay ? <Text style={{ color: theme.textSecondary }}>{` · ${formatIsoDate(departureDay)}`}</Text> : null}
         </Text>
         <Text style={[styles.flight, { color: theme.textSecondary }]}>
           {segment.flightNumber} · {segment.carrierName} · {formatMinutes(segment.durationMinutes)}
@@ -163,9 +175,10 @@ function Layover({ previous, next }: { previous: FlightSegment; next: FlightSegm
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center' },
-  content: { alignItems: 'center', width: '100%' },
-  column: { width: '100%', maxWidth: MaxContentWidth, padding: 20 },
+  screen: { flex: 1 },
+  scroll: { flex: 1, alignSelf: 'stretch' },
+  content: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 20 },
+  column: { width: '100%', maxWidth: MaxContentWidth, paddingVertical: 20 },
   loading: { paddingVertical: 48, alignItems: 'center' },
   body: { gap: 14 },
   airline: { fontSize: 14, fontWeight: '700', letterSpacing: 0.3 },

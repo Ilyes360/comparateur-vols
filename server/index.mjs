@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 
 import { createAccountService, ensureDemoAccounts } from './accounts.mjs';
 import { createApiServer } from './app.mjs';
-import { amadeusConfigured, amadeusSource } from './amadeus.mjs';
 import { loadEnvFile } from './env.mjs';
 import { validateSearch } from '../shared/contract.mjs';
 
@@ -17,6 +16,5 @@ ensureDemoAccounts(service, validateSearch);
 const server = createApiServer({ service });
 
 server.listen(port, '0.0.0.0', () => {
-  const mode = amadeusConfigured() ? amadeusSource() : 'demonstration';
-  console.log(`API vols sur http://localhost:${port} (${mode})`);
+  console.log(`API vols sur http://localhost:${port} (google-flights)`);
 });

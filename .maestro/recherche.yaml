@@ -5,5 +5,5 @@ appId: fr.comparateur.vols
 - tapOn: "Comparer les prix"
 - extendedWaitUntil:
     visible: "offre"
-    timeout: 20000
+    timeout: 45000
 - assertVisible: "Créer une alerte"

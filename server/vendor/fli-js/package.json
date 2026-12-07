@@ -1,0 +1,11 @@
+{
+  "name": "fli-js",
+  "version": "0.0.4",
+  "description": "Client Google Flights utilisé par le serveur pour lire des offres réelles.",
+  "type": "module",
+  "main": "./lib/index.js",
+  "license": "MIT",
+  "dependencies": {
+    "zod": "^4.4.3"
+  }
+}

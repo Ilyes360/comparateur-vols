@@ -81,10 +81,12 @@ export function passengerLabel(adults: number) {
   return adults > 1 ? `${adults} adultes` : '1 adulte';
 }
 
-export function sourceNote(source: 'demonstration' | 'amadeus-test' | 'amadeus') {
+export function sourceNote(source: 'google-flights' | 'demonstration' | 'amadeus-test' | 'amadeus') {
   switch (source) {
+    case 'google-flights':
+      return 'Prix Google Flights au moment de la recherche. Le bouton ouvre cette offre.';
     case 'demonstration':
-      return 'Prix de démonstration, générés pour ce trajet. Ajoutez vos clés Amadeus pour interroger l’inventaire.';
+      return 'Prix de démonstration, générés pour ce trajet.';
     case 'amadeus-test':
       return 'Offres de l’environnement de test Amadeus. Ce ne sont pas les prix du marché en direct.';
     case 'amadeus':

@@ -4,7 +4,7 @@ Référence : notion 110 du parcours, « Sécurité de l’application mobile »
 
 | Contrôle | Fait | Où |
 | --- | --- | --- |
-| Tout ce qui est dans l’application est public. Les clés payantes restent sur le serveur. | Oui | `AMADEUS_CLIENT_ID` et `AMADEUS_CLIENT_SECRET` sont lus dans `server/.env`. Le fichier est dans `.gitignore`. |
+| Tout ce qui est dans l’application est public. Les clés payantes restent sur le serveur. | Oui | La recherche Google Flights part du serveur. L’application ne contient pas de clé. |
 | `EXPO_PUBLIC_` ne contient qu’une valeur publique. | Oui | Seule `EXPO_PUBLIC_API_URL` est exposée. C’est l’adresse du backend, pas un secret. |
 | Jeton de session dans SecureStore, jamais dans AsyncStorage. | Oui | `src/lib/session.ts`. La déconnexion et la suppression du compte appellent `clearToken`. |
 | Préférence non sensible dans AsyncStorage. | Oui | Le choix clair / sombre / système est dans AsyncStorage (`src/features/theme/theme-preference.tsx`). |
@@ -17,6 +17,6 @@ Référence : notion 110 du parcours, « Sécurité de l’application mobile »
 | Entrées externes validées avant usage. | Oui | `validateSearch` pour la recherche et pour la création d’une alerte. Paramètres d’URL refusés sur les écrans résultats et offre. |
 | Permissions au strict nécessaire. | Oui | Localisation seulement quand l’app est ouverte. Notification locale, sans push et sans localisation en arrière-plan. |
 | Pas de secret dans le dépôt. | Oui | `.env`, `server/.env` et `server/data/` sont ignorés. |
-| HTTPS | Partiel | Le serveur de démonstration est en HTTP sur le réseau local, pour l’installation de test. Un déploiement public doit être servi en HTTPS. Les clés Amadeus ne transitent pas par le téléphone. |
+| HTTPS | Partiel | Le serveur est en HTTP sur le réseau local, pour l’installation de test. Un déploiement public doit être servi en HTTPS. Le téléphone ne parle qu’à ce serveur. |
 
 Les trois oublis cités par le parcours pour un projet étudiant sont couverts : pas de clé dans le code (M1), les alertes ont une règle d’accès (M3), le jeton n’est pas en clair sur le téléphone (M9).

@@ -1,8 +1,8 @@
 import { createServer } from 'node:http';
 
-import { amadeusConfigured, amadeusSource, searchAmadeus } from './amadeus.mjs';
 import { createAccountService } from './accounts.mjs';
-import { createDemonstrationOffers, normalizeAmadeus, validateSearch } from '../shared/contract.mjs';
+import { searchGoogleFlights } from './google-flights.mjs';
+import { validateSearch } from '../shared/contract.mjs';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -62,18 +62,15 @@ async function liveFlights(query) {
   const validation = validateSearch(query);
   if (!validation.ok) return { status: 400, body: { message: validation.message } };
 
-  if (!amadeusConfigured()) {
+  try {
+    const offers = await searchGoogleFlights(validation.search);
+    return { status: 200, body: { source: 'google-flights', offers } };
+  } catch (error) {
     return {
-      status: 200,
-      body: { source: 'demonstration', offers: createDemonstrationOffers(validation.search) },
+      status: 502,
+      body: { message: error instanceof Error ? error.message : 'Google Flights n’a pas renvoyé d’offres.' },
     };
   }
-
-  const payload = await searchAmadeus(validation.search);
-  return {
-    status: 200,
-    body: { source: amadeusSource(), offers: normalizeAmadeus(payload) },
-  };
 }
 
 function finish(response, result) {
@@ -99,7 +96,7 @@ export function createApiServer({ service = createAccountService(), flights = li
 
     try {
       if (url.pathname === '/health' && request.method === 'GET') {
-        send(response, 200, { ok: true, source: amadeusConfigured() ? amadeusSource() : 'demonstration' });
+        send(response, 200, { ok: true, source: 'google-flights' });
         return;
       }
 
