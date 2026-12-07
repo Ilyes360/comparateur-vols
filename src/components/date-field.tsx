@@ -1,8 +1,8 @@
 import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { isoDateFromToday } from '@/domain/format';
+import { useResolvedScheme } from '@/features/theme/theme-preference';
 import { useTheme } from '@/hooks/use-theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 
 type Props = {
   label: string;
@@ -13,7 +13,7 @@ type Props = {
 
 export function DateField({ label, value, onChange, minimumDate }: Props) {
   const theme = useTheme();
-  const scheme = useColorScheme();
+  const scheme = useResolvedScheme();
   const min = minimumDate ?? isoDateFromToday(0);
 
   return (

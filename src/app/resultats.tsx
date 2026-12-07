@@ -3,14 +3,19 @@ import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { OfferCard } from '@/components/offer-card';
+import { PrimaryButton } from '@/components/primary-button';
 import { SourceNote } from '@/components/source-note';
 import { StateMessage } from '@/components/state-message';
 import { airportByCode } from '@/data/airports';
 import type { FlightOffer, FlightSearch } from '@/domain/contract';
 import { cabinLabel, formatIsoDate, passengerLabel, totalDuration } from '@/domain/format';
 import { searchFromParams, searchToParams } from '@/domain/params';
+import { useAuth } from '@/features/auth/auth-context';
 import { useFlightSearch } from '@/hooks/use-flight-search';
 import { useOnline } from '@/hooks/use-online';
+import { createAlert } from '@/lib/auth-api';
+import { notifyAlertSaved } from '@/lib/notify';
+import { queryClient } from '@/lib/query-client';
 import { MaxContentWidth } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -24,8 +29,11 @@ export default function ResultsScreen() {
   const search = validation.ok ? validation.search : null;
   const query = useFlightSearch(search);
   const online = useOnline();
+  const auth = useAuth();
   const [sort, setSort] = useState<SortKey>('price');
   const [directOnly, setDirectOnly] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
 
   const offers = [...(query.data?.offers ?? [])]
     .filter((offer) => {
@@ -35,6 +43,30 @@ export default function ResultsScreen() {
     .sort((left, right) =>
       sort === 'price' ? left.price - right.price : totalDuration(left) - totalDuration(right),
     );
+
+  async function saveAlert() {
+    if (!search) return;
+    if (auth.status !== 'authenticated') {
+      router.push('/connexion' as Href);
+      return;
+    }
+    setSaving(true);
+    setNotice('');
+    try {
+      await createAlert(auth.token, search);
+      await queryClient.invalidateQueries({ queryKey: ['alerts'] });
+      const notified = await notifyAlertSaved('Alerte enregistrée', `${search.origin} → ${search.destination}`);
+      setNotice(
+        notified
+          ? 'Alerte enregistrée. Une notification a été envoyée.'
+          : 'Alerte enregistrée. Sur un téléphone, autorisez les notifications pour être prévenu.',
+      );
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'L’alerte n’a pas pu être enregistrée.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   function openOffer(offer: FlightOffer) {
     if (!search) return;
@@ -53,16 +85,18 @@ export default function ResultsScreen() {
           <StateMessage title="Recherche incomplète" message={validation.message} actionLabel="Modifier" onAction={() => router.back()} />
         ) : !query.data && !online ? (
           <StateMessage
+            announce
             title="Hors ligne"
             message="Les prix seront chargés dès que le réseau revient."
           />
         ) : query.isLoading || (query.isFetching && !query.data) ? (
-          <View style={styles.loading}>
+          <View accessibilityRole="progressbar" accessibilityLabel="Comparaison des offres" style={styles.loading}>
             <ActivityIndicator color={theme.accent} size="large" />
             <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Comparaison des offres…</Text>
           </View>
         ) : query.isError ? (
           <StateMessage
+            announce
             title="La recherche a échoué"
             message={query.error instanceof Error ? query.error.message : 'Réessayez dans un instant.'}
             actionLabel="Réessayer"
@@ -95,6 +129,21 @@ export default function ResultsScreen() {
                 <Text style={[styles.count, { color: theme.textSecondary }]}>
                   {offers.length} offre{offers.length > 1 ? 's' : ''}
                 </Text>
+                <PrimaryButton
+                  label={saving ? 'Enregistrement…' : 'Créer une alerte'}
+                  onPress={() => void saveAlert()}
+                  disabled={saving}
+                  accessibilityLabel={
+                    auth.status === 'authenticated'
+                      ? 'Créer une alerte pour ce trajet'
+                      : 'Se connecter pour créer une alerte'
+                  }
+                />
+                {notice ? (
+                  <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: theme.text }]}>
+                    {notice}
+                  </Text>
+                ) : null}
               </View>
             }
             ListEmptyComponent={
@@ -150,6 +199,7 @@ function FilterChip({ label, selected, onPress }: { label: string; selected: boo
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
       style={[
@@ -177,11 +227,14 @@ const styles = StyleSheet.create({
   header: { gap: 12, paddingTop: 12, paddingBottom: 12 },
   filters: { flexDirection: 'row', gap: 8 },
   chip: {
+    minHeight: 44,
     borderWidth: 1,
     borderRadius: 999,
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  notice: { fontSize: 14, lineHeight: 20 },
   count: { fontSize: 13, fontWeight: '700' },
   separator: { height: 10 },
 });

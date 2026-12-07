@@ -11,6 +11,7 @@ import type { FlightItinerary, FlightSearch, FlightSegment } from '@/domain/cont
 import { dayOffset, formatIsoDate, formatPrice, formatTime, stopsLabel } from '@/domain/format';
 import { searchFromParams } from '@/domain/params';
 import { useFlightSearch } from '@/hooks/use-flight-search';
+import { useOnline } from '@/hooks/use-online';
 import { useTheme } from '@/hooks/use-theme';
 import { bookingUrl } from '@/lib/booking';
 
@@ -22,6 +23,7 @@ export default function OfferScreen() {
   const validation = searchFromParams(params);
   const search = validation.ok ? validation.search : null;
   const query = useFlightSearch(search);
+  const online = useOnline();
   const offer = query.data?.offers.find((item) => item.id === id);
 
   async function reserve(current: FlightSearch) {
@@ -35,12 +37,19 @@ export default function OfferScreen() {
         <View style={styles.column}>
           {!validation.ok ? (
             <StateMessage title="Offre introuvable" message={validation.message} actionLabel="Retour" onAction={() => router.back()} />
+          ) : !online && !query.data ? (
+            <StateMessage
+              announce
+              title="Hors ligne"
+              message="Le détail sera chargé dès que le réseau revient."
+            />
           ) : query.isLoading || (query.isFetching && !query.data) ? (
-            <View style={styles.loading}>
+            <View accessibilityRole="progressbar" accessibilityLabel="Chargement de l’offre" style={styles.loading}>
               <ActivityIndicator color={theme.accent} size="large" />
             </View>
           ) : query.isError ? (
             <StateMessage
+              announce
               title="La recherche a échoué"
               message={query.error instanceof Error ? query.error.message : 'Réessayez dans un instant.'}
               actionLabel="Réessayer"
@@ -56,7 +65,11 @@ export default function OfferScreen() {
           ) : (
             <View style={styles.body}>
               <Text style={[styles.airline, { color: theme.textSecondary }]}>{offer.airlineName}</Text>
-              <Text style={[styles.price, { color: theme.price }]}>{formatPrice(offer.price, offer.currency)}</Text>
+              <Text
+                accessibilityLabel={`Prix ${formatPrice(offer.price, offer.currency)}`}
+                style={[styles.price, { color: theme.price }]}>
+                {formatPrice(offer.price, offer.currency)}
+              </Text>
               <Text style={[styles.hint, { color: theme.textSecondary }]}>
                 Prix total indicatif pour {search.adults > 1 ? `${search.adults} adultes` : '1 adulte'}.
               </Text>

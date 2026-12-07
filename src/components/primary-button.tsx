@@ -12,14 +12,16 @@ export function PrimaryButton({ label, style, disabled, ...rest }: Props) {
 
   return (
     <Pressable
+      {...rest}
       accessibilityRole="button"
+      accessibilityLabel={rest.accessibilityLabel ?? label}
+      accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: theme.accent, opacity: disabled ? 0.45 : pressed ? 0.88 : 1 },
         style,
-      ]}
-      {...rest}>
+      ]}>
       <Text style={[styles.label, { color: theme.onAccent }]}>{label}</Text>
     </Pressable>
   );

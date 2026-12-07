@@ -8,14 +8,15 @@ type Props = {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
+  announce?: boolean;
 };
 
-export function StateMessage({ title, message, actionLabel, onAction }: Props) {
+export function StateMessage({ title, message, actionLabel, onAction, announce = false }: Props) {
   const theme = useTheme();
 
   return (
-    <View style={styles.wrap}>
-      <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
+    <View accessibilityLiveRegion={announce ? 'polite' : 'none'} style={styles.wrap}>
+      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{title}</Text>
       <Text style={[styles.message, { color: theme.textSecondary }]}>{message}</Text>
       {actionLabel && onAction ? (
         <PrimaryButton label={actionLabel} onPress={onAction} style={styles.action} />

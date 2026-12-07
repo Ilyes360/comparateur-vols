@@ -1,0 +1,9 @@
+appId: fr.comparateur.vols
+---
+- launchApp
+- assertVisible: "Le prix du vol, avant de réserver."
+- tapOn: "Comparer les prix"
+- extendedWaitUntil:
+    visible: "offre"
+    timeout: 20000
+- assertVisible: "Créer une alerte"
