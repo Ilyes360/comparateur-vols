@@ -15,31 +15,40 @@ async function configure() {
       shouldSetBadge: false,
     }),
   });
-  if (Platform.OS === 'android') {
+  if (Platform.OS !== 'android') return;
+  try {
     await Notifications.setNotificationChannelAsync('alerts', {
       name: 'Alertes de prix',
       importance: Notifications.AndroidImportance.DEFAULT,
+      sound: 'default',
+      vibrationPattern: [0, 250],
     });
+  } catch {
+    // Expo Go crée souvent le canal, puis plante en renvoyant sa description.
   }
 }
 
 export async function notifyAlertSaved(title: string, body: string) {
   if (Platform.OS === 'web') return false;
-  await configure();
-  const current = await Notifications.getPermissionsAsync();
-  let granted = current.granted;
-  if (!granted) {
-    const asked = await Notifications.requestPermissionsAsync();
-    granted = asked.granted;
+  try {
+    await configure();
+    const current = await Notifications.getPermissionsAsync();
+    let granted = current.granted;
+    if (!granted) {
+      const asked = await Notifications.requestPermissionsAsync();
+      granted = asked.granted;
+    }
+    if (!granted) return false;
+    await Notifications.scheduleNotificationAsync({
+      content: { title, body, channelId: 'alerts' },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+        seconds: 1,
+        repeats: false,
+      },
+    });
+    return true;
+  } catch {
+    return false;
   }
-  if (!granted) return false;
-  await Notifications.scheduleNotificationAsync({
-    content: { title, body },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-      seconds: 1,
-      repeats: false,
-    },
-  });
-  return true;
 }
