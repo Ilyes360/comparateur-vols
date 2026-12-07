@@ -1,56 +1,56 @@
-# Welcome to your Expo app 👋
+# Comparateur de vols
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Application mobile pour comparer des prix de vol, puis ouvrir un vendeur pour réserver. Elle ne vend pas de billets.
 
-## Get started
+Le découpage suit le parcours React Native : Expo Router pour les écrans, un formulaire contrôlé, TanStack Query pour les offres, les cinq états d’un écran de données (chargement, vide, erreur, hors-ligne, contenu), et les secrets d’API tenus hors du téléphone.
 
-1. Install dependencies
+## Lancer
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Dans un terminal, l’API de recherche :
 
 ```bash
-npm run reset-project
+npm install
+npm run server
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Dans un autre, l’application :
 
-### Other setup steps
+```bash
+npm run web
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Le trajet Paris → New York est déjà rempli. « Comparer les prix » affiche cinq offres de démonstration.
 
-## Learn more
+Sur un téléphone, Expo Go ouvre le projet avec `npm start`. Remplacez `localhost` dans `.env` par l’adresse de votre machine (`EXPO_PUBLIC_API_URL`), puis relancez Expo. Sur l’émulateur Android : `http://10.0.2.2:8787`.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Prix réels
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Sans clés, le serveur répond en mode démonstration : des offres cohérentes, pas le marché.
 
-## Join the community
+Pour interroger Amadeus, copiez `server/.env.example` vers `server/.env` et renseignez une application [Self-Service](https://developers.amadeus.com/) :
 
-Join our community of developers creating universal apps.
+```bash
+AMADEUS_CLIENT_ID=...
+AMADEUS_CLIENT_SECRET=...
+AMADEUS_HOST=test
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+L’environnement `test` renvoie des offres d’exemple Amadeus. `production` demande l’accès production. Les clés restent dans `server/.env`, jamais dans l’application.
+
+Le bouton « Comparer pour réserver » ouvre Kayak sur le même trajet.
+
+## Structure
+
+- `src/app` — accueil, résultats, détail d’une offre
+- `src/features/search` — formulaire contrôlé
+- `src/components` — champs, cartes, états, error boundary
+- `src/data/airports.ts` — aéroports proposés à la saisie
+- `shared/contract.mjs` — validation, durée, offres de démonstration, normalisation Amadeus
+- `server` — API locale qui appelle Amadeus ou le mode démonstration
+
+## Vérifier
+
+```bash
+npm test
+npm run typecheck
+```
