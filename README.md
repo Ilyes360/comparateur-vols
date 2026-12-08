@@ -157,7 +157,7 @@ npm run test:components
 npm run typecheck
 ```
 
-`npm test` lance les tests de `tests/unit` (durée, validation, calendrier, aéroports, message de bienvenue, adresse du serveur, déconnexion en arrière-plan) et de `tests/server` (deux comptes, nom enregistré, modification du compte, alerte en double refusée, offre Google Flights).
+`npm test` lance les tests de `tests/unit` (durée, validation, calendrier, aéroports, message de bienvenue, adresse du serveur, déconnexion, lien externe, autorisation de la position) et de `tests/server` (deux comptes, nom enregistré, modification du compte, alerte en double refusée, offre Google Flights).
 
 `npm run test:components` lance les tests de `tests/components` : le bouton principal, le message d’état, et la fenêtre de succès ou d’échec.
 

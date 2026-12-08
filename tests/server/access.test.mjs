@@ -205,12 +205,61 @@ test('un compte peut modifier son nom, son e-mail et son mot de passe', async ()
   });
 });
 
+test('une modification de compte refuse un mot de passe court, un nom invalide ou une adresse prise', async () => {
+  await withServer(async (request) => {
+    const lea = await request('/api/auth/register', {
+      method: 'POST',
+      body: { email: 'lea@exemple.test', password: 'Lea-2026', name: 'Léa' },
+    });
+    await request('/api/auth/register', {
+      method: 'POST',
+      body: { email: 'bruno@exemple.test', password: 'Bruno-2026', name: 'Bruno' },
+    });
+    const token = lea.payload.token;
+    const body = { name: 'Léa', email: 'lea@exemple.test', currentPassword: 'Lea-2026', newPassword: '' };
+
+    const shortPassword = await request('/api/auth/account', {
+      method: 'PATCH',
+      token,
+      body: { ...body, newPassword: 'court' },
+    });
+    assert.equal(shortPassword.status, 400);
+
+    const invalidName = await request('/api/auth/account', {
+      method: 'PATCH',
+      token,
+      body: { ...body, name: '123' },
+    });
+    assert.equal(invalidName.status, 400);
+
+    const taken = await request('/api/auth/account', {
+      method: 'PATCH',
+      token,
+      body: { ...body, email: 'bruno@exemple.test' },
+    });
+    assert.equal(taken.status, 409);
+
+    const kept = await request('/api/auth/account', { method: 'PATCH', token, body });
+    assert.equal(kept.status, 200);
+    const samePassword = await request('/api/auth/login', {
+      method: 'POST',
+      body: { email: 'lea@exemple.test', password: 'Lea-2026' },
+    });
+    assert.equal(samePassword.status, 200);
+  });
+});
+
 test('une requête sans session est refusée', async () => {
   await withServer(async (request) => {
     const alerts = await request('/api/alerts');
     assert.equal(alerts.status, 401);
     const removed = await request('/api/auth/account', { method: 'DELETE' });
     assert.equal(removed.status, 401);
+    const edited = await request('/api/auth/account', {
+      method: 'PATCH',
+      body: { name: 'Léa', email: 'lea@exemple.test', currentPassword: 'Lea-2026', newPassword: '' },
+    });
+    assert.equal(edited.status, 401);
   });
 });
 

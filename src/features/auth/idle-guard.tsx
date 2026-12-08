@@ -3,7 +3,7 @@ import { AppState, Platform, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/auth-context';
 import { sessionHeld } from '@/lib/session-hold';
-import { IDLE_MS, shouldEndSessionOnLeave } from '../../../shared/session-policy.mjs';
+import { IDLE_MS, shouldEndSessionForIdle, shouldEndSessionOnLeave } from '../../../shared/session-policy.mjs';
 
 export function IdleGuard({ children }: { children: ReactNode }) {
   const auth = useAuth();
@@ -20,7 +20,7 @@ export function IdleGuard({ children }: { children: ReactNode }) {
   }
 
   function endSession() {
-    if (ending.current || sessionHeld()) return;
+    if (ending.current || !shouldEndSessionForIdle(sessionHeld())) return;
     ending.current = true;
     clearTimer();
     void logoutRef.current();
@@ -30,7 +30,7 @@ export function IdleGuard({ children }: { children: ReactNode }) {
     clearTimer();
     if (!signedIn || ending.current) return;
     timer.current = setTimeout(() => {
-      if (sessionHeld()) {
+      if (!shouldEndSessionForIdle(sessionHeld())) {
         arm();
         return;
       }

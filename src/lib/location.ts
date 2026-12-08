@@ -2,6 +2,11 @@ import * as Location from 'expo-location';
 
 import { nearestAirport } from '@/domain/nearest';
 import { holdSession, releaseSessionHoldWhenActive } from '@/lib/session-hold';
+import {
+  positionFailureMessage,
+  resolveForegroundAccess,
+  shouldRetryPositionRead,
+} from '../../shared/location-access.mjs';
 
 const POSITION = { accuracy: Location.Accuracy.Balanced };
 
@@ -23,28 +28,35 @@ export async function closestAirportCode() {
 
 async function ensureForegroundPermission() {
   const before = await Location.getForegroundPermissionsAsync();
-  if (before.status === 'granted') return { granted: true, justGranted: false };
-
-  try {
-    const asked = await Location.requestForegroundPermissionsAsync();
-    if (asked.status === 'granted') return { granted: true, justGranted: true };
-  } catch {
-    // La fenêtre système peut rejeter l’appel au moment où l’accès vient d’être accordé.
+  if (before.status === 'granted') {
+    return resolveForegroundAccess({ before: 'granted', asked: '', askedFailed: false, after: 'granted' });
   }
+
+  let asked = '';
+  let askedFailed = false;
+  try {
+    const requested = await Location.requestForegroundPermissionsAsync();
+    asked = requested.status;
+  } catch {
+    askedFailed = true;
+  }
+
+  const immediate = resolveForegroundAccess({ before: before.status, asked, askedFailed, after: 'denied' });
+  if (immediate.granted) return immediate;
 
   let after = await Location.getForegroundPermissionsAsync();
   if (after.status !== 'granted') {
     await delay(400);
     after = await Location.getForegroundPermissionsAsync();
   }
-  return { granted: after.status === 'granted', justGranted: true };
+  return resolveForegroundAccess({ before: before.status, asked, askedFailed, after: after.status });
 }
 
 async function readPosition(justGranted: boolean) {
   try {
     return await Location.getCurrentPositionAsync(POSITION);
   } catch (error) {
-    if (!justGranted) throw positionError(error);
+    if (!shouldRetryPositionRead(justGranted)) throw positionError(error);
     await delay(400);
     try {
       return await Location.getCurrentPositionAsync(POSITION);
@@ -55,8 +67,8 @@ async function readPosition(justGranted: boolean) {
 }
 
 function positionError(error: unknown) {
-  if (error instanceof Error && error.message.startsWith('La ')) return error;
-  return new Error('La position est indisponible. Vous pouvez choisir l’aéroport à la main.');
+  const message = error instanceof Error ? error.message : '';
+  return new Error(positionFailureMessage(message));
 }
 
 function delay(ms: number) {
