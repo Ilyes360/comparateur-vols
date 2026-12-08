@@ -171,6 +171,38 @@ export function createAccountService({ file } = {}) {
       return { ok: true, status: 200, token: session.token, email: user.email, name: displayName(user) };
     },
 
+    updateAccount(token, { name, email, currentPassword, newPassword }) {
+      const user = userFromToken(token);
+      if (!user) return { ok: false, status: 401, message: 'Session expirée ou absente.' };
+      if (!verifyPassword(currentPassword, user.salt, user.hash)) {
+        return { ok: false, status: 401, message: 'Le mot de passe actuel est incorrect.' };
+      }
+      const chosenName = normalizeName(name);
+      if (!validName(chosenName)) {
+        return { ok: false, status: 400, message: 'Indiquez un nom composé de lettres.' };
+      }
+      const normalized = normalizeEmail(email);
+      if (!validEmail(normalized)) {
+        return { ok: false, status: 400, message: 'Indiquez une adresse e-mail valide.' };
+      }
+      if (state.users.some((item) => item.email === normalized && item.id !== user.id)) {
+        return { ok: false, status: 409, message: 'Un compte existe déjà avec cette adresse.' };
+      }
+      const nextPassword = String(newPassword ?? '');
+      if (nextPassword && nextPassword.length < 8) {
+        return { ok: false, status: 400, message: 'Le mot de passe doit contenir au moins 8 caractères.' };
+      }
+      user.name = chosenName;
+      user.email = normalized;
+      if (nextPassword) {
+        const next = hashPassword(nextPassword);
+        user.salt = next.salt;
+        user.hash = next.hash;
+      }
+      persist();
+      return { ok: true, status: 200, email: user.email, name: displayName(user) };
+    },
+
     assignName(token, name) {
       const user = userFromToken(token);
       if (!user || validName(normalizeName(user.name))) return { ok: true, status: 204 };

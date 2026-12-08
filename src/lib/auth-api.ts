@@ -19,6 +19,7 @@ type Options = {
   method?: string;
   token?: string;
   body?: unknown;
+  keepalive?: boolean;
 };
 
 async function request(path: string, options: Options = {}) {
@@ -74,6 +75,18 @@ export async function logoutAccount(token: string) {
 
 export async function fetchMe(token: string) {
   const payload = (await request('/api/auth/me', { token })) as { email?: string; name?: string } | null;
+  if (!payload?.email) throw new ApiError('La réponse du serveur est illisible.', 200);
+  return { email: payload.email, name: payload.name?.trim() ?? '' };
+}
+
+export async function updateAccount(
+  token: string,
+  input: { name: string; email: string; currentPassword: string; newPassword: string },
+) {
+  const payload = (await request('/api/auth/account', { method: 'PATCH', token, body: input })) as {
+    email?: string;
+    name?: string;
+  } | null;
   if (!payload?.email) throw new ApiError('La réponse du serveur est illisible.', 200);
   return { email: payload.email, name: payload.name?.trim() ?? '' };
 }

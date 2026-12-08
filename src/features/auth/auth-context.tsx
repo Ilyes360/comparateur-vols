@@ -3,11 +3,13 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import {
   deleteAccount as deleteAccountRequest,
   fetchMe,
+  updateAccount,
   loginAccount,
   logoutAccount,
   registerAccount,
 } from '@/lib/auth-api';
 import { queryClient } from '@/lib/query-client';
+import { IdleGuard } from '@/features/auth/idle-guard';
 import { clearToken, readToken, saveToken } from '@/lib/session';
 
 type AuthState =
@@ -21,6 +23,7 @@ type AuthContextValue = AuthState & {
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   removeAccount: () => Promise<void>;
+  updateProfile: (input: { name: string; email: string; currentPassword: string; newPassword: string }) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -82,6 +85,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
       },
+      async updateProfile(input) {
+        if (state.status !== 'authenticated') {
+          throw new Error('Connectez-vous pour modifier le compte.');
+        }
+        const profile = await updateAccount(state.token, input);
+        setState({ status: 'authenticated', token: state.token, email: profile.email, name: profile.name });
+      },
       async removeAccount() {
         if (state.status !== 'authenticated') {
           throw new Error('Connectez-vous pour supprimer le compte.');
@@ -94,7 +104,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [state]);
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      <IdleGuard>{children}</IdleGuard>
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {

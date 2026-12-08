@@ -28,6 +28,7 @@ export function SearchForm() {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   async function useMyPosition() {
+    setOutcome(null);
     setLocating(true);
     try {
       const code = await closestAirportCode();

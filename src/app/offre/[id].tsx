@@ -12,6 +12,7 @@ import { searchFromParams } from '@/domain/params';
 import { useFlightSearch } from '@/hooks/use-flight-search';
 import { useOnline } from '@/hooks/use-online';
 import { useTheme } from '@/hooks/use-theme';
+import { holdSession, releaseSessionHoldAfterExternalPage } from '@/lib/session-hold';
 
 export default function OfferScreen() {
   const theme = useTheme();
@@ -25,13 +26,18 @@ export default function OfferScreen() {
   const offer = query.data?.offers.find((item) => item.id === id);
 
   async function reserve(url: string) {
-    await WebBrowser.openBrowserAsync(url, {
-      createTask: false,
-      showInRecents: false,
-      useProxyActivity: false,
-      dismissButtonStyle: 'close',
-      presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
-    });
+    holdSession();
+    try {
+      await WebBrowser.openBrowserAsync(url, {
+        createTask: false,
+        showInRecents: false,
+        useProxyActivity: false,
+        dismissButtonStyle: 'close',
+        presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
+      });
+    } finally {
+      releaseSessionHoldAfterExternalPage();
+    }
   }
 
   return (

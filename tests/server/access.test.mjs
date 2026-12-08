@@ -166,6 +166,45 @@ test('un compte garde le nom choisi à la connexion', async () => {
   });
 });
 
+test('un compte peut modifier son nom, son e-mail et son mot de passe', async () => {
+  await withServer(async (request) => {
+    const created = await request('/api/auth/register', {
+      method: 'POST',
+      body: { email: 'lea@exemple.test', password: 'Lea-2026', name: 'Léa' },
+    });
+    const token = created.payload.token;
+
+    const wrongPassword = await request('/api/auth/account', {
+      method: 'PATCH',
+      token,
+      body: { name: 'Léa', email: 'lea@exemple.test', currentPassword: 'mauvais', newPassword: '' },
+    });
+    assert.equal(wrongPassword.status, 401);
+
+    const renamed = await request('/api/auth/account', {
+      method: 'PATCH',
+      token,
+      body: { name: 'Léa Martin', email: 'lea.martin@exemple.test', currentPassword: 'Lea-2026', newPassword: 'Lea-2027' },
+    });
+    assert.equal(renamed.status, 200);
+    assert.equal(renamed.payload.name, 'Léa Martin');
+    assert.equal(renamed.payload.email, 'lea.martin@exemple.test');
+
+    const oldLogin = await request('/api/auth/login', {
+      method: 'POST',
+      body: { email: 'lea@exemple.test', password: 'Lea-2026' },
+    });
+    assert.equal(oldLogin.status, 401);
+
+    const nextLogin = await request('/api/auth/login', {
+      method: 'POST',
+      body: { email: 'lea.martin@exemple.test', password: 'Lea-2027' },
+    });
+    assert.equal(nextLogin.status, 200);
+    assert.equal(nextLogin.payload.name, 'Léa Martin');
+  });
+});
+
 test('une requête sans session est refusée', async () => {
   await withServer(async (request) => {
     const alerts = await request('/api/alerts');

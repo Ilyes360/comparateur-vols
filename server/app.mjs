@@ -6,7 +6,7 @@ import { validateSearch } from '../shared/contract.mjs';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS',
+  'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Accept, Authorization',
 };
 
@@ -123,6 +123,11 @@ export function createApiServer({ service = createAccountService(), flights = li
 
       if (url.pathname === '/api/auth/me' && request.method === 'GET') {
         finish(response, service.me(token));
+        return;
+      }
+
+      if (url.pathname === '/api/auth/account' && request.method === 'PATCH') {
+        finish(response, service.updateAccount(token, await readJson(request)));
         return;
       }
 

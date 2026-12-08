@@ -52,7 +52,7 @@ Deux choix :
 - **J’ai un compte** : e-mail et mot de passe.
 - **Créer un compte** : un nom, un e-mail et un mot de passe d’au moins 8 caractères. Le nom sert au message de bienvenue, par exemple « Bienvenue, Ilyes ». La connexion suivante se fait avec l’e-mail, pas avec le nom.
 
-Après la connexion, l’accueil salue la personne avec ce nom.
+Après la connexion, l’accueil salue la personne avec ce nom. Quitter Aileo soi-même, ou rester trois minutes sans toucher l’écran, déconnecte le compte. Ouvrir une offre sur Google Flights ne déconnecte pas : le délai de trois minutes repart au retour dans Aileo.
 
 **Clair** et **Sombre** règlent l’apparence. Le choix est mémorisé sur l’appareil. Il n’y a pas de mode qui suit le réglage du téléphone.
 
@@ -61,7 +61,7 @@ Après la connexion, l’accueil salue la personne avec ce nom.
 Le trajet Paris → New York est déjà rempli, en aller-retour, avec des dates à venir.
 
 - **Départ** et **Arrivée** ouvrent la liste des aéroports. On cherche une ville, un nom d’aéroport ou un code, par exemple Moroni ou HAH. La liste couvre la France, l’Europe et les longues distances.
-- **Aéroport le plus proche** utilise la position, uniquement pendant que l’application est ouverte. Une fenêtre confirme le succès, avec la ville retenue, ou l’échec, par exemple si la localisation est refusée.
+- **Aéroport le plus proche** utilise la position, uniquement pendant que l’application est ouverte. Si l’accès vient d’être autorisé, la recherche est relancée avant d’afficher quoi que ce soit. Une fenêtre confirme ensuite le succès, avec la ville retenue, ou l’échec, par exemple si la localisation est refusée.
 - **Inverser** échange le départ et l’arrivée.
 - **Départ** et **Retour**, sous les aéroports, ouvrent un calendrier. Un jour déjà passé est grisé. En aller-retour, le retour ne peut pas précéder le départ. Choisir un jour ferme le calendrier.
 - **Aller simple** retire la date de retour.
@@ -81,7 +81,11 @@ Chaque carte mène au détail : compagnie, prix, horaires, escales. **Ouvrir cet
 
 Le même trajet ne peut pas être enregistré deux fois sur le même compte. Le message est « Cette alerte existe déjà sur votre compte. » Un autre compte peut avoir ce trajet. Un compte garde au plus 20 alertes.
 
-L’écran Compte liste les alertes. **Supprimer** retire une alerte. **Se déconnecter** ferme la session. **Supprimer mon compte** demande une confirmation, puis efface le compte, la session et les alertes.
+L’écran Compte liste les alertes. **Supprimer** retire une alerte.
+
+La section **Informations** modifie le nom, l’e-mail et, si le champ est rempli, le mot de passe. Le mot de passe actuel est obligatoire pour enregistrer. Le message de bienvenue reprend le nouveau nom. Un mot de passe actuel faux est refusé. Une adresse déjà utilisée par un autre compte aussi.
+
+**Se déconnecter** ferme la session. **Supprimer mon compte** demande une confirmation, puis efface le compte, la session et les alertes.
 
 ## Comptes de démonstration
 
@@ -98,7 +102,7 @@ Alice ne voit pas l’alerte de Bruno, et l’inverse.
 
 - `src/app` — connexion, accueil, résultats, offre, compte
 - `src/features/search` — formulaire, calendrier déclenché par les dates, localisation
-- `src/features/auth` — session et message de bienvenue
+- `src/features/auth` — session, déconnexion après inactivité ou sortie, message de bienvenue
 - `src/features/theme` — clair ou sombre
 - `src/components` — champs, cartes, fenêtre de résultat, états, error boundary
 - `src/data/airports.ts` — villes et aéroports proposés dans le formulaire
@@ -114,7 +118,8 @@ Un écran de données a cinq états : contenu, chargement, vide, erreur, hors-li
 
 - Backend perso en Node : la recherche Google Flights et les comptes tiennent dans le même serveur. L’application ne parle pas directement à Google. Aucune clé n’est nécessaire.
 - Le nom choisi à l’inscription est enregistré avec le compte et renvoyé à la connexion. Il n’est pas un secret.
-- Mots de passe hashés avec scrypt. Le jeton de session dure sept jours et vit dans SecureStore sur le téléphone. Sur le web de développement, SecureStore n’existe pas : le jeton reste dans `sessionStorage`.
+- Mots de passe hashés avec scrypt. Le jeton vit dans SecureStore sur le téléphone, et dans `sessionStorage` sur le web. Il est effacé quand on quitte Aileo, ou après trois minutes sans action. La page Google Flights d’une offre et la fenêtre d’autorisation de la position ne comptent pas comme une sortie. Le serveur oublie aussi un jeton au bout de sept jours.
+- Modifier le compte passe par `PATCH /api/auth/account`. Le serveur redemande le mot de passe actuel avant de changer le nom, l’e-mail ou le mot de passe.
 - Préférence d’apparence dans AsyncStorage. Ce n’est pas un secret.
 - Position : permission « lorsque l’app est utilisée », pour proposer l’aéroport de départ le plus proche. Pas de suivi en arrière-plan. Le résultat s’affiche dans une fenêtre.
 - Notification locale une seconde après l’enregistrement d’une alerte. Pas de notification push. Sur Android avec Expo Go, un échec du canal de notification n’annule pas l’alerte déjà enregistrée.
@@ -152,7 +157,7 @@ npm run test:components
 npm run typecheck
 ```
 
-`npm test` lance les tests de `tests/unit` (durée, validation, calendrier, aéroports, message de bienvenue, adresse du serveur) et de `tests/server` (deux comptes, nom enregistré, alerte en double refusée, offre Google Flights).
+`npm test` lance les tests de `tests/unit` (durée, validation, calendrier, aéroports, message de bienvenue, adresse du serveur, déconnexion en arrière-plan) et de `tests/server` (deux comptes, nom enregistré, modification du compte, alerte en double refusée, offre Google Flights).
 
 `npm run test:components` lance les tests de `tests/components` : le bouton principal, le message d’état, et la fenêtre de succès ou d’échec.
 

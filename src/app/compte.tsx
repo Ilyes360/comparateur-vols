@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/primary-button';
 import { StateMessage } from '@/components/state-message';
@@ -77,6 +77,7 @@ export default function AccountScreen() {
               <Text accessibilityLiveRegion="polite" style={[styles.welcome, { color: theme.text }]}>
                 {welcomeMessage(auth.name)}
               </Text>
+              <ProfileEditor name={auth.name} email={auth.email} />
               <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>
                 Alertes
               </Text>
@@ -142,6 +143,110 @@ export default function AccountScreen() {
   );
 }
 
+function ProfileEditor({ name: initialName, email: initialEmail }: { name: string; email: string }) {
+  const theme = useTheme();
+  const auth = useAuth();
+  const [name, setName] = useState(initialName);
+  const [email, setEmail] = useState(initialEmail);
+
+  useEffect(() => {
+    setName(initialName);
+    setEmail(initialEmail);
+  }, [initialName, initialEmail]);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  async function save() {
+    setError('');
+    setNotice('');
+    setPending(true);
+    try {
+      await auth.updateProfile({ name, email, currentPassword, newPassword });
+      setCurrentPassword('');
+      setNewPassword('');
+      setNotice('Informations enregistrées.');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Les informations n’ont pas pu être enregistrées.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <View style={styles.profile}>
+      <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>
+        Informations
+      </Text>
+      <Text style={[styles.label, { color: theme.textSecondary }]}>Nom</Text>
+      <TextInput
+        value={name}
+        onChangeText={setName}
+        autoCapitalize="words"
+        autoCorrect={false}
+        textContentType="name"
+        accessibilityLabel="Nom"
+        placeholder="Votre nom"
+        placeholderTextColor={theme.textSecondary}
+        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.line }]}
+      />
+      <Text style={[styles.label, { color: theme.textSecondary }]}>E-mail</Text>
+      <TextInput
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="email-address"
+        textContentType="emailAddress"
+        accessibilityLabel="E-mail du compte"
+        placeholder="vous@exemple.fr"
+        placeholderTextColor={theme.textSecondary}
+        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.line }]}
+      />
+      <Text style={[styles.label, { color: theme.textSecondary }]}>Nouveau mot de passe</Text>
+      <TextInput
+        value={newPassword}
+        onChangeText={setNewPassword}
+        secureTextEntry
+        textContentType="newPassword"
+        accessibilityLabel="Nouveau mot de passe"
+        placeholder="Laisser vide pour le conserver"
+        placeholderTextColor={theme.textSecondary}
+        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.line }]}
+      />
+      <Text style={[styles.label, { color: theme.textSecondary }]}>Mot de passe actuel</Text>
+      <TextInput
+        value={currentPassword}
+        onChangeText={setCurrentPassword}
+        secureTextEntry
+        textContentType="password"
+        accessibilityLabel="Mot de passe actuel"
+        placeholder="Requis pour enregistrer"
+        placeholderTextColor={theme.textSecondary}
+        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.line }]}
+      />
+      {error ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.error, { color: theme.danger }]}>
+          {error}
+        </Text>
+      ) : null}
+      {notice ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: theme.price }]}>
+          {notice}
+        </Text>
+      ) : null}
+      <PrimaryButton
+        label={pending ? 'Enregistrement…' : 'Enregistrer'}
+        onPress={() => void save()}
+        disabled={pending}
+        accessibilityLabel="Enregistrer les informations du compte"
+      />
+    </View>
+  );
+}
+
 function AlertCard({ alert, onDelete }: { alert: PriceAlert; onDelete: () => void }) {
   const theme = useTheme();
   const from = airportByCode(alert.origin);
@@ -179,6 +284,15 @@ const styles = StyleSheet.create({
   welcome: { fontSize: 22, fontWeight: '800' },
   section: { fontSize: 20, fontWeight: '800', marginTop: 8 },
   block: { width: '100%', gap: 12 },
+  profile: { width: '100%', gap: 8 },
+  input: {
+    minHeight: 52,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    fontSize: 16,
+  },
+  notice: { fontSize: 14, lineHeight: 20 },
   loading: { paddingVertical: 24, alignItems: 'center', gap: 8 },
   alerts: { gap: 10 },
   card: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 4 },
