@@ -1,11 +1,16 @@
-export function resolveForegroundAccess({ before, asked, askedFailed, after }) {
-  if (before === 'granted') return { granted: true, justGranted: false };
-  if (!askedFailed && asked === 'granted') return { granted: true, justGranted: true };
-  return { granted: after === 'granted', justGranted: true };
+export const PERMISSION_POLLS = 4;
+export const POSITION_READS = 3;
+
+export function permissionAfterPrompt({ asked, askedFailed, after, poll }) {
+  if (!askedFailed && asked === 'granted') {
+    return { granted: true, justGranted: true, pollAgain: false };
+  }
+  if (after === 'granted') return { granted: true, justGranted: true, pollAgain: false };
+  return { granted: false, justGranted: true, pollAgain: poll < PERMISSION_POLLS };
 }
 
-export function shouldRetryPositionRead(justGranted) {
-  return justGranted === true;
+export function shouldRetryPositionRead(failedAttempts) {
+  return failedAttempts < POSITION_READS;
 }
 
 export function positionFailureMessage(message) {
