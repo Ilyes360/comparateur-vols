@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/primary-button';
 import { useTheme } from '@/hooks/use-theme';
@@ -25,16 +25,6 @@ export function StateMessage({ title, message, actionLabel, onAction, announce =
   );
 }
 
-export function TextButton({ label, onPress }: { label: string; onPress: () => void }) {
-  const theme = useTheme();
-
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8}>
-      <Text style={[styles.link, { color: theme.accent }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   wrap: {
     paddingHorizontal: 24,
@@ -53,9 +43,5 @@ const styles = StyleSheet.create({
   action: {
     marginTop: 12,
     alignSelf: 'stretch',
-  },
-  link: {
-    fontSize: 15,
-    fontWeight: '700',
   },
 });
