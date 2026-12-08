@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { validateSearch } from '../shared/contract.mjs';
-import { createAccountService, daysFromToday, ensureDemoAccounts } from './accounts.mjs';
-import { createApiServer } from './app.mjs';
+import { validateSearch } from '../../shared/contract.mjs';
+import { createAccountService, daysFromToday, ensureDemoAccounts } from '../../server/accounts.mjs';
+import { createApiServer } from '../../server/app.mjs';
 
 function futureSearch(origin, destination) {
   return {

@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import {
+  longDate,
+  monthCells,
+  monthOf,
+  monthTitle,
+  nextMonthStartsAfter,
+  previousMonthEndsBefore,
+  shiftMonth,
+} from '../../shared/calendar.mjs';
 import { formatIsoDate, isoDateFromToday } from '@/domain/format';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -26,8 +35,8 @@ export function DateField({ label, value, onChange, minimumDate }: Props) {
   }
 
   const cells = monthCells(cursor.year, cursor.month);
-  const previousDisabled = toIso(new Date(cursor.year, cursor.month, 0)) < min;
-  const nextDisabled = toIso(new Date(cursor.year, cursor.month + 1, 1)) > max;
+  const previousDisabled = previousMonthEndsBefore(cursor, min);
+  const nextDisabled = nextMonthStartsAfter(cursor, max);
 
   return (
     <View style={styles.block}>
@@ -142,52 +151,6 @@ function DayCell({
       <Text style={[styles.dayLabel, { color: selected ? theme.onAccent : theme.text }]}>{day}</Text>
     </Pressable>
   );
-}
-
-function parseIso(iso: string) {
-  const [year, month, day] = iso.split('-').map(Number);
-  return new Date(year, (month || 1) - 1, day || 1);
-}
-
-function toIso(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-function monthOf(iso: string) {
-  const date = parseIso(iso);
-  return { year: date.getFullYear(), month: date.getMonth() };
-}
-
-function shiftMonth(cursor: { year: number; month: number }, delta: number) {
-  const date = new Date(cursor.year, cursor.month + delta, 1);
-  return { year: date.getFullYear(), month: date.getMonth() };
-}
-
-function monthTitle(year: number, month: number) {
-  const title = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(new Date(year, month, 1));
-  return title.charAt(0).toLocaleUpperCase('fr-FR') + title.slice(1);
-}
-
-function longDate(iso: string) {
-  return new Intl.DateTimeFormat('fr-FR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(parseIso(iso));
-}
-
-function monthCells(year: number, month: number) {
-  const offset = (new Date(year, month, 1).getDay() + 6) % 7;
-  const count = new Date(year, month + 1, 0).getDate();
-  const cells: Array<{ iso: string; day: number } | null> = Array.from({ length: offset }, () => null);
-  for (let day = 1; day <= count; day += 1) {
-    cells.push({ day, iso: toIso(new Date(year, month, day)) });
-  }
-  while (cells.length % 7 !== 0) cells.push(null);
-  return cells;
 }
 
 const styles = StyleSheet.create({

@@ -7,7 +7,7 @@ import {
   normalizeAmadeus,
   parseIsoDuration,
   validateSearch,
-} from './contract.mjs';
+} from '../../shared/contract.mjs';
 
 function futureDate(days) {
   const date = new Date();

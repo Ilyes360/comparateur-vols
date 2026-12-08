@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { mapFlightResults } from './google-flights.mjs';
+import { mapFlightResults } from '../../server/google-flights.mjs';
 
 function leg(airline, number, from, to, departure, arrival) {
   return {

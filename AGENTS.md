@@ -16,5 +16,5 @@ Les prompts utiles ont été : retenir `llms.txt` comme modèle ; construire le 
 
 Aucun serveur MCP n’a été branché au projet. Le navigateur intégré sert à vérifier l’application web. Les outils de build Expo restent en ligne de commande.
 
-
 L’IA a écrit l’application, le serveur, les tests unitaires, les tests de composant, le flux Maestro, la checklist sécurité et ce document.
+

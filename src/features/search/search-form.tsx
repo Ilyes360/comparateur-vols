@@ -9,6 +9,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { airportByCode, type Airport } from '@/data/airports';
 import { closestAirportCode } from '@/lib/location';
 import { validateSearch, type TravelClass } from '@/domain/contract';
+import { alignReturnDate } from '../../../shared/calendar.mjs';
 import { CABIN_OPTIONS, isoDateFromToday, passengerLabel } from '@/domain/format';
 import { searchToParams } from '@/domain/params';
 import { useTheme } from '@/hooks/use-theme';
@@ -59,7 +60,7 @@ export function SearchForm() {
 
   function changeDeparture(value: string) {
     setDepartureDate(value);
-    setReturnDate((current) => (current < value ? value : current));
+    setReturnDate((current) => alignReturnDate(value, current));
   }
 
   function search() {

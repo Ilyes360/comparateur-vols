@@ -24,7 +24,7 @@ export default function HomeScreen() {
         style={{ backgroundColor: theme.background }}>
         <View style={styles.column}>
           <View style={styles.top}>
-            <Text style={[styles.eyebrow, { color: theme.accent }]}>Comparateur</Text>
+            <Text style={[styles.eyebrow, { color: theme.accent }]}>Aileo</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Ouvrir le compte"

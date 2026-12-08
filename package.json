@@ -51,9 +51,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --test shared/contract.test.mjs shared/nearest.test.mjs server/access.test.mjs server/google-flights.test.mjs",
+    "test": "node --test \"tests/unit/*.test.mjs\" \"tests/server/*.test.mjs\"",
     "test:components": "jest --watchman=false",
-    "test:e2e": "maestro test .maestro/recherche.yaml",
+    "test:e2e": "maestro test tests/e2e/recherche.yaml",
     "typecheck": "tsc --noEmit"
   },
   "private": true

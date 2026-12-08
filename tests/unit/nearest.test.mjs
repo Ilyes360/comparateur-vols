@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { nearestAirport } from './nearest.mjs';
+import { nearestAirport } from '../../shared/nearest.mjs';
 
 test('choisit l’aéroport le plus proche des coordonnées', () => {
   assert.equal(nearestAirport(49.0097, 2.5479), 'CDG');

@@ -40,6 +40,7 @@ export default function LoginScreen() {
       <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         <View style={styles.column}>
           <ThemeSwitch />
+          <Text style={[styles.brand, { color: theme.accent }]}>Aileo</Text>
           <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
             {title}
           </Text>
@@ -119,6 +120,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1, alignSelf: 'stretch' },
   content: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 20, paddingBottom: 32 },
   column: { width: '100%', maxWidth: MaxContentWidth, paddingTop: 20, gap: 12 },
+  brand: { fontSize: 13, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' },
   title: { fontSize: 32, fontWeight: '800' },
   switch: { flexDirection: 'row', width: '100%', borderRadius: 14, padding: 4, gap: 4 },
   mode: {
