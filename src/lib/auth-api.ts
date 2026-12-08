@@ -1,6 +1,5 @@
 import type { FlightSearch } from '@/domain/contract';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8787';
+import { apiOrigin } from '@/lib/api-origin';
 
 export class ApiError extends Error {
   status: number;
@@ -25,7 +24,7 @@ type Options = {
 async function request(path: string, options: Options = {}) {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    response = await fetch(`${apiOrigin()}${path}`, {
       method: options.method ?? 'GET',
       headers: {
         Accept: 'application/json',
@@ -46,22 +45,27 @@ async function request(path: string, options: Options = {}) {
   return payload;
 }
 
-export async function registerAccount(email: string, password: string) {
+type SessionPayload = { token?: string; email?: string; name?: string };
+
+function readSession(payload: SessionPayload | null) {
+  if (!payload?.token || !payload.email) throw new ApiError('La réponse du serveur est illisible.', 200);
+  return { token: payload.token, email: payload.email, name: payload.name?.trim() ?? '' };
+}
+
+export async function registerAccount(name: string, email: string, password: string) {
   const payload = (await request('/api/auth/register', {
     method: 'POST',
-    body: { email, password },
-  })) as { token?: string; email?: string } | null;
-  if (!payload?.token || !payload.email) throw new ApiError('La réponse du serveur est illisible.', 200);
-  return { token: payload.token, email: payload.email };
+    body: { name, email, password },
+  })) as SessionPayload | null;
+  return readSession(payload);
 }
 
 export async function loginAccount(email: string, password: string) {
   const payload = (await request('/api/auth/login', {
     method: 'POST',
     body: { email, password },
-  })) as { token?: string; email?: string } | null;
-  if (!payload?.token || !payload.email) throw new ApiError('La réponse du serveur est illisible.', 200);
-  return { token: payload.token, email: payload.email };
+  })) as SessionPayload | null;
+  return readSession(payload);
 }
 
 export async function logoutAccount(token: string) {
@@ -69,9 +73,9 @@ export async function logoutAccount(token: string) {
 }
 
 export async function fetchMe(token: string) {
-  const payload = (await request('/api/auth/me', { token })) as { email?: string } | null;
+  const payload = (await request('/api/auth/me', { token })) as { email?: string; name?: string } | null;
   if (!payload?.email) throw new ApiError('La réponse du serveur est illisible.', 200);
-  return { email: payload.email };
+  return { email: payload.email, name: payload.name?.trim() ?? '' };
 }
 
 export async function deleteAccount(token: string) {

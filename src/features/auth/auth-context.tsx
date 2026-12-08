@@ -14,10 +14,10 @@ type AuthState =
   | { status: 'loading' }
   | { status: 'anonymous' }
   | { status: 'unreachable'; token: string }
-  | { status: 'authenticated'; token: string; email: string };
+  | { status: 'authenticated'; token: string; email: string; name: string };
 
 type AuthContextValue = AuthState & {
-  register: (email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   removeAccount: () => Promise<void>;
@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       try {
         const me = await fetchMe(token);
-        if (!cancelled) setState({ status: 'authenticated', token, email: me.email });
+        if (!cancelled) setState({ status: 'authenticated', token, email: me.email, name: me.name });
       } catch (error) {
         const status = error instanceof Error && 'status' in error ? Number(error.status) : 0;
         if (status === 401) {
@@ -57,17 +57,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => {
     return {
       ...state,
-      async register(email, password) {
-        const session = await registerAccount(email, password);
+      async register(name, email, password) {
+        const session = await registerAccount(name, email, password);
         await saveToken(session.token);
         queryClient.clear();
-        setState({ status: 'authenticated', token: session.token, email: session.email });
+        setState({ status: 'authenticated', token: session.token, email: session.email, name: session.name });
       },
       async login(email, password) {
         const session = await loginAccount(email, password);
         await saveToken(session.token);
         queryClient.clear();
-        setState({ status: 'authenticated', token: session.token, email: session.email });
+        setState({ status: 'authenticated', token: session.token, email: session.email, name: session.name });
       },
       async logout() {
         const token = state.status === 'authenticated' || state.status === 'unreachable' ? state.token : null;

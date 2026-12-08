@@ -17,7 +17,7 @@ export function StateMessage({ title, message, actionLabel, onAction, announce =
   return (
     <View accessibilityLiveRegion={announce ? 'polite' : 'none'} style={styles.wrap}>
       <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{title}</Text>
-      <Text style={[styles.message, { color: theme.textSecondary }]}>{message}</Text>
+      {message ? <Text style={[styles.message, { color: theme.textSecondary }]}>{message}</Text> : null}
       {actionLabel && onAction ? (
         <PrimaryButton label={actionLabel} onPress={onAction} style={styles.action} />
       ) : null}

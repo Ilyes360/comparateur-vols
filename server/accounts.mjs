@@ -26,6 +26,34 @@ function validEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+function normalizeName(name) {
+  return String(name ?? '').trim().replace(/\s+/g, ' ');
+}
+
+function validName(name) {
+  return name.length >= 1 && name.length <= 40 && /^[\p{L}][\p{L}\s'’-]*$/u.test(name);
+}
+
+function displayName(user) {
+  const stored = normalizeName(user?.name);
+  if (validName(stored)) return stored;
+  const local = String(user?.email ?? '').split('@')[0] ?? '';
+  const word = local.split(/[._+-]/)[0] ?? '';
+  if (!word) return 'Voyageur';
+  return word.charAt(0).toLocaleUpperCase('fr-FR') + word.slice(1);
+}
+
+function sameTrip(alert, search) {
+  return (
+    alert.origin === search.origin &&
+    alert.destination === search.destination &&
+    alert.departureDate === search.departureDate &&
+    (alert.returnDate ?? '') === (search.returnDate ?? '') &&
+    alert.adults === search.adults &&
+    alert.travelClass === search.travelClass
+  );
+}
+
 function publicAlert(alert) {
   return {
     id: alert.id,
@@ -75,6 +103,7 @@ export function createAccountService({ file } = {}) {
         users: state.users.map((user) => ({
           id: user.id,
           email: user.email,
+          name: user.name ?? '',
           salt: user.salt,
           hash: user.hash,
           createdAt: user.createdAt,
@@ -98,8 +127,12 @@ export function createAccountService({ file } = {}) {
   }
 
   return {
-    register({ email, password }) {
+    register({ email, password, name }) {
       const normalized = normalizeEmail(email);
+      const chosenName = normalizeName(name);
+      if (!validName(chosenName)) {
+        return { ok: false, status: 400, message: 'Indiquez un nom composé de lettres.' };
+      }
       if (!validEmail(normalized)) {
         return { ok: false, status: 400, message: 'Indiquez une adresse e-mail valide.' };
       }
@@ -113,6 +146,7 @@ export function createAccountService({ file } = {}) {
       const user = {
         id: randomBytes(8).toString('hex'),
         email: normalized,
+        name: chosenName,
         salt,
         hash,
         createdAt: new Date().toISOString(),
@@ -120,7 +154,7 @@ export function createAccountService({ file } = {}) {
       state.users.push(user);
       const session = createSession(state, user.id);
       persist();
-      return { ok: true, status: 201, token: session.token, email: user.email };
+      return { ok: true, status: 201, token: session.token, email: user.email, name: user.name };
     },
 
     login({ email, password }) {
@@ -134,7 +168,17 @@ export function createAccountService({ file } = {}) {
       }
       const session = createSession(state, user.id);
       persist();
-      return { ok: true, status: 200, token: session.token, email: user.email };
+      return { ok: true, status: 200, token: session.token, email: user.email, name: displayName(user) };
+    },
+
+    assignName(token, name) {
+      const user = userFromToken(token);
+      if (!user || validName(normalizeName(user.name))) return { ok: true, status: 204 };
+      const chosenName = normalizeName(name);
+      if (!validName(chosenName)) return { ok: false, status: 400, message: 'Indiquez un nom composé de lettres.' };
+      user.name = chosenName;
+      persist();
+      return { ok: true, status: 204 };
     },
 
     logout(token) {
@@ -146,7 +190,7 @@ export function createAccountService({ file } = {}) {
     me(token) {
       const user = userFromToken(token);
       if (!user) return { ok: false, status: 401, message: 'Session expirée ou absente.' };
-      return { ok: true, status: 200, email: user.email };
+      return { ok: true, status: 200, email: user.email, name: displayName(user) };
     },
 
     deleteAccount(token) {
@@ -175,6 +219,12 @@ export function createAccountService({ file } = {}) {
       }
       const validation = validateSearch(input ?? {});
       if (!validation.ok) return { ok: false, status: 400, message: validation.message };
+      const duplicate = state.alerts.some(
+        (item) => item.userId === user.id && sameTrip(item, validation.search),
+      );
+      if (duplicate) {
+        return { ok: false, status: 409, message: 'Cette alerte existe déjà sur votre compte.' };
+      }
       const alert = {
         id: randomBytes(8).toString('hex'),
         userId: user.id,
@@ -212,6 +262,7 @@ export const DEMO_ACCOUNTS = [
   {
     email: 'alice@demo.comparateur',
     password: 'Alice-2026',
+    name: 'Alice',
     search: () => ({
       origin: 'CDG',
       destination: 'JFK',
@@ -224,6 +275,7 @@ export const DEMO_ACCOUNTS = [
   {
     email: 'bruno@demo.comparateur',
     password: 'Bruno-2026',
+    name: 'Bruno',
     search: () => ({
       origin: 'LYS',
       destination: 'BCN',
@@ -239,8 +291,9 @@ export function ensureDemoAccounts(service, validateSearch) {
     const existing = service.login({ email: demo.email, password: demo.password });
     const token = existing.ok
       ? existing.token
-      : service.register({ email: demo.email, password: demo.password }).token;
+      : service.register({ email: demo.email, password: demo.password, name: demo.name }).token;
     if (!token) continue;
+    if (existing.ok) service.assignName(token, demo.name);
     const alerts = service.listAlerts(token);
     if (alerts.ok && alerts.alerts.length === 0) {
       service.createAlert(token, demo.search(), validateSearch);

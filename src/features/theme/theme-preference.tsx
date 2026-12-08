@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
-export type ThemePreference = 'system' | 'light' | 'dark';
+export type ThemePreference = 'light' | 'dark';
 
 type ThemePreferenceValue = {
   preference: ThemePreference;
@@ -16,13 +16,13 @@ const STORAGE_KEY = 'theme-preference';
 export const ThemePreferenceContext = createContext<ThemePreferenceValue | null>(null);
 
 export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
-  const system = useColorScheme();
-  const [preference, setPreferenceState] = useState<ThemePreference>('system');
+  const [preference, setPreferenceState] = useState<ThemePreference>('light');
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((value) => {
-        if (value === 'light' || value === 'dark' || value === 'system') setPreferenceState(value);
+        if (value === 'light' || value === 'dark') setPreferenceState(value);
+        else if (value === 'system') AsyncStorage.setItem(STORAGE_KEY, 'light').catch(() => undefined);
       })
       .catch(() => undefined);
   }, []);
@@ -32,7 +32,7 @@ export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEY, value).catch(() => undefined);
   }, []);
 
-  const scheme: 'light' | 'dark' = preference === 'system' ? (system === 'dark' ? 'dark' : 'light') : preference;
+  const scheme: 'light' | 'dark' = preference;
   const value = useMemo(
     () => ({ preference, scheme, setPreference }),
     [preference, scheme, setPreference],

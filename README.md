@@ -24,7 +24,7 @@ npm start
 
 L’application s’ouvre sur la connexion. Le trajet Paris → New York est déjà rempli. « Comparer les prix » interroge Google Flights et affiche les offres réelles. « Créer une alerte », en bas des résultats, enregistre ce trajet sur le compte connecté.
 
-Sur un téléphone, remplacez `localhost` dans `.env` par l’adresse de la machine (`EXPO_PUBLIC_API_URL`), puis relancez Expo. Le serveur écoute sur toutes les interfaces, port 8787. Sur l’émulateur Android : `http://10.0.2.2:8787`.
+Sur un téléphone, l’application reprend l’adresse déjà utilisée par Expo et appelle le port 8787. Le téléphone et l’ordinateur doivent être sur le même Wi-Fi, et le pare-feu Windows doit autoriser ce port. Le serveur écoute sur toutes les interfaces. Sur l’émulateur Android, définissez `EXPO_PUBLIC_API_URL=http://10.0.2.2:8787`.
 
 ## Comptes de démonstration
 

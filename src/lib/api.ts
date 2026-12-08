@@ -1,6 +1,5 @@
 import type { FlightSearch, FlightSearchResponse } from '@/domain/contract';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8787';
+import { apiOrigin } from '@/lib/api-origin';
 
 export async function fetchFlights(search: FlightSearch): Promise<FlightSearchResponse> {
   const params = new URLSearchParams({
@@ -14,7 +13,7 @@ export async function fetchFlights(search: FlightSearch): Promise<FlightSearchRe
 
   let response: Response;
   try {
-    response = await fetch(`${API_URL}/api/flights?${params.toString()}`, {
+    response = await fetch(`${apiOrigin()}/api/flights?${params.toString()}`, {
       headers: { Accept: 'application/json' },
     });
   } catch {

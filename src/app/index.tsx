@@ -3,13 +3,17 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemeSwitch } from '@/components/theme-switch';
-import { SearchForm } from '@/features/search/search-form';
 import { MaxContentWidth } from '@/constants/theme';
+import { useAuth } from '@/features/auth/auth-context';
+import { welcomeMessage } from '@/features/auth/welcome';
+import { SearchForm } from '@/features/search/search-form';
 import { useTheme } from '@/hooks/use-theme';
 
 export default function HomeScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const auth = useAuth();
+  const welcome = auth.status === 'authenticated' ? welcomeMessage(auth.name) : 'Bienvenue';
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top', 'left', 'right']}>
@@ -30,11 +34,8 @@ export default function HomeScreen() {
             </Pressable>
           </View>
           <ThemeSwitch />
-          <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-            Le prix du vol, avant de réserver.
-          </Text>
-          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-            Comparez des offres sur un trajet, puis ouvrez le vendeur pour acheter le billet.
+          <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.title, { color: theme.text }]}>
+            {welcome}
           </Text>
           <SearchForm />
         </View>
@@ -62,5 +63,4 @@ const styles = StyleSheet.create({
   },
   eyebrow: { fontSize: 13, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' },
   title: { fontSize: 36, lineHeight: 40, fontWeight: '800', letterSpacing: -0.8 },
-  subtitle: { fontSize: 16, lineHeight: 22, marginBottom: 4 },
 });

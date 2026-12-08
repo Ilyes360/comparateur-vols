@@ -13,6 +13,7 @@ export default function LoginScreen() {
   const theme = useTheme();
   const auth = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -23,7 +24,7 @@ export default function LoginScreen() {
     setPending(true);
     try {
       if (mode === 'login') await auth.login(email, password);
-      else await auth.register(email, password);
+      else await auth.register(name, email, password);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'La connexion a échoué.');
     } finally {
@@ -42,16 +43,26 @@ export default function LoginScreen() {
           <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
             {title}
           </Text>
-          <Text style={[styles.help, { color: theme.textSecondary }]}>
-            L’application s’ouvre ici. Ensuite, comparez les prix et enregistrez une alerte sur votre compte.
-          </Text>
-          <Text style={[styles.help, { color: theme.textSecondary }]}>
-            Démonstration : alice@demo.comparateur, mot de passe Alice-2026. Ou bruno@demo.comparateur, mot de passe Bruno-2026.
-          </Text>
           <View style={[styles.switch, { backgroundColor: theme.backgroundElement }]}>
             <ModeButton label="J’ai un compte" selected={mode === 'login'} onPress={() => setMode('login')} />
             <ModeButton label="Créer un compte" selected={mode === 'register'} onPress={() => setMode('register')} />
           </View>
+          {mode === 'register' ? (
+            <>
+              <Text style={[styles.label, { color: theme.textSecondary }]}>Nom</Text>
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                autoCapitalize="words"
+                autoCorrect={false}
+                textContentType="name"
+                accessibilityLabel="Nom"
+                placeholder="Votre nom"
+                placeholderTextColor={theme.textSecondary}
+                style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.line }]}
+              />
+            </>
+          ) : null}
           <Text style={[styles.label, { color: theme.textSecondary }]}>E-mail</Text>
           <TextInput
             value={email}
@@ -109,7 +120,6 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 20, paddingBottom: 32 },
   column: { width: '100%', maxWidth: MaxContentWidth, paddingTop: 20, gap: 12 },
   title: { fontSize: 32, fontWeight: '800' },
-  help: { fontSize: 15, lineHeight: 21 },
   switch: { flexDirection: 'row', width: '100%', borderRadius: 14, padding: 4, gap: 4 },
   mode: {
     flex: 1,

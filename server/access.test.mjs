@@ -47,14 +47,16 @@ test('deux comptes ne voient pas les alertes de l’autre', async () => {
   await withServer(async (request) => {
     const alice = await request('/api/auth/register', {
       method: 'POST',
-      body: { email: 'alice@exemple.test', password: 'Alice-2026' },
+      body: { email: 'alice@exemple.test', password: 'Alice-2026', name: 'Alice' },
     });
     const bruno = await request('/api/auth/register', {
       method: 'POST',
-      body: { email: 'bruno@exemple.test', password: 'Bruno-2026' },
+      body: { email: 'bruno@exemple.test', password: 'Bruno-2026', name: 'Bruno' },
     });
     assert.equal(alice.status, 201);
+    assert.equal(alice.payload.name, 'Alice');
     assert.equal(bruno.status, 201);
+    assert.equal(bruno.payload.name, 'Bruno');
 
     const created = await request('/api/alerts', {
       method: 'POST',
@@ -76,6 +78,22 @@ test('deux comptes ne voient pas les alertes de l’autre', async () => {
     const seenByAlice = await request('/api/alerts', { token: alice.payload.token });
     assert.equal(seenByAlice.payload.alerts.length, 1);
     assert.equal(seenByAlice.payload.alerts[0].destination, 'JFK');
+
+    const again = await request('/api/alerts', {
+      method: 'POST',
+      token: alice.payload.token,
+      body: futureSearch('CDG', 'JFK'),
+    });
+    assert.equal(again.status, 409);
+    const stillOne = await request('/api/alerts', { token: alice.payload.token });
+    assert.equal(stillOne.payload.alerts.length, 1);
+
+    const brunoSameRoute = await request('/api/alerts', {
+      method: 'POST',
+      token: bruno.payload.token,
+      body: futureSearch('CDG', 'JFK'),
+    });
+    assert.equal(brunoSameRoute.status, 201);
   });
 });
 
@@ -83,11 +101,11 @@ test('supprimer un compte retire sa session et garde l’autre compte', async ()
   await withServer(async (request) => {
     const alice = await request('/api/auth/register', {
       method: 'POST',
-      body: { email: 'alice@exemple.test', password: 'Alice-2026' },
+      body: { email: 'alice@exemple.test', password: 'Alice-2026', name: 'Alice' },
     });
     const bruno = await request('/api/auth/register', {
       method: 'POST',
-      body: { email: 'bruno@exemple.test', password: 'Bruno-2026' },
+      body: { email: 'bruno@exemple.test', password: 'Bruno-2026', name: 'Bruno' },
     });
     await request('/api/alerts', {
       method: 'POST',
@@ -115,9 +133,36 @@ test('supprimer un compte retire sa session et garde l’autre compte', async ()
 
     const aliceLogin = await request('/api/auth/login', {
       method: 'POST',
-      body: { email: 'alice@exemple.test', password: 'Alice-2026' },
+      body: { email: 'alice@exemple.test', password: 'Alice-2026', name: 'Alice' },
     });
     assert.equal(aliceLogin.status, 401);
+  });
+});
+
+test('un compte garde le nom choisi à la connexion', async () => {
+  await withServer(async (request) => {
+    const missing = await request('/api/auth/register', {
+      method: 'POST',
+      body: { email: 'lea@exemple.test', password: 'Lea-2026' },
+    });
+    assert.equal(missing.status, 400);
+
+    const created = await request('/api/auth/register', {
+      method: 'POST',
+      body: { email: 'lea@exemple.test', password: 'Lea-2026', name: 'Léa' },
+    });
+    assert.equal(created.status, 201);
+    assert.equal(created.payload.name, 'Léa');
+
+    const login = await request('/api/auth/login', {
+      method: 'POST',
+      body: { email: 'lea@exemple.test', password: 'Lea-2026' },
+    });
+    assert.equal(login.status, 200);
+    assert.equal(login.payload.name, 'Léa');
+
+    const me = await request('/api/auth/me', { token: login.payload.token });
+    assert.equal(me.payload.name, 'Léa');
   });
 });
 
@@ -136,7 +181,9 @@ test('les deux comptes de démo ont des alertes différentes', () => {
   const alice = service.login({ email: 'alice@demo.comparateur', password: 'Alice-2026' });
   const bruno = service.login({ email: 'bruno@demo.comparateur', password: 'Bruno-2026' });
   assert.equal(alice.ok, true);
+  assert.equal(alice.name, 'Alice');
   assert.equal(bruno.ok, true);
+  assert.equal(bruno.name, 'Bruno');
   const aliceAlerts = service.listAlerts(alice.token);
   const brunoAlerts = service.listAlerts(bruno.token);
   assert.equal(aliceAlerts.alerts[0].destination, 'JFK');

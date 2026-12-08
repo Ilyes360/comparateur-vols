@@ -7,7 +7,7 @@ Référence : notion 110 du parcours, « Sécurité de l’application mobile »
 | Tout ce qui est dans l’application est public. Les clés payantes restent sur le serveur. | Oui | La recherche Google Flights part du serveur. L’application ne contient pas de clé. |
 | `EXPO_PUBLIC_` ne contient qu’une valeur publique. | Oui | Seule `EXPO_PUBLIC_API_URL` est exposée. C’est l’adresse du backend, pas un secret. |
 | Jeton de session dans SecureStore, jamais dans AsyncStorage. | Oui | `src/lib/session.ts`. La déconnexion et la suppression du compte appellent `clearToken`. |
-| Préférence non sensible dans AsyncStorage. | Oui | Le choix clair / sombre / système est dans AsyncStorage (`src/features/theme/theme-preference.tsx`). |
+| Préférence non sensible dans AsyncStorage. | Oui | Le choix clair / sombre est dans AsyncStorage (`src/features/theme/theme-preference.tsx`). |
 | Le serveur décide de l’accès. Cacher un bouton ne suffit pas. | Oui | `GET` et `DELETE` des alertes vérifient le jeton. L’alerte d’un autre compte répond 404. Test : `server/access.test.mjs`. |
 | Deux comptes ne voient pas les données l’un de l’autre. | Oui | Alice (`alice@demo.comparateur`) a Paris → New York. Bruno (`bruno@demo.comparateur`) a Lyon → Barcelone. Le test HTTP crée deux comptes et vérifie l’isolation. |
 | Suppression du compte depuis l’application. | Oui | `DELETE /api/auth/account` retire l’utilisateur, ses sessions et ses alertes. L’écran Compte demande une confirmation. |

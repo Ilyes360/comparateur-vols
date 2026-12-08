@@ -4,7 +4,6 @@ import { useThemePreference, type ThemePreference } from '@/features/theme/theme
 import { useTheme } from '@/hooks/use-theme';
 
 const OPTIONS: { id: ThemePreference; label: string }[] = [
-  { id: 'system', label: 'Système' },
   { id: 'light', label: 'Clair' },
   { id: 'dark', label: 'Sombre' },
 ];

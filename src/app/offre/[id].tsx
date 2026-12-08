@@ -3,7 +3,6 @@ import * as WebBrowser from 'expo-web-browser';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/primary-button';
-import { SourceNote } from '@/components/source-note';
 import { StateMessage } from '@/components/state-message';
 import { MaxContentWidth } from '@/constants/theme';
 import { formatMinutes } from '@/domain/contract';
@@ -75,10 +74,6 @@ export default function OfferScreen() {
                 style={[styles.price, { color: theme.price }]}>
                 {formatPrice(offer.price, offer.currency)}
               </Text>
-              <Text style={[styles.hint, { color: theme.textSecondary }]}>
-                Prix total indicatif pour {search.adults > 1 ? `${search.adults} adultes` : '1 adulte'}.
-              </Text>
-              {query.data ? <SourceNote source={query.data.source} /> : null}
               <ItineraryBlock title="Aller" date={search.departureDate} itinerary={offer.outbound} />
               {offer.inbound && search.returnDate ? (
                 <ItineraryBlock title="Retour" date={search.returnDate} itinerary={offer.inbound} />
@@ -88,9 +83,6 @@ export default function OfferScreen() {
                 onPress={() => offer.bookingUrl && reserve(offer.bookingUrl)}
                 disabled={!offer.bookingUrl}
               />
-              <Text style={[styles.legal, { color: theme.textSecondary }]}>
-                Ouvre cette offre sur Google Flights, avec les mêmes vols. Retour, ou la croix de cette fenêtre, ramène ici.
-              </Text>
             </View>
           )}
         </View>
@@ -183,7 +175,6 @@ const styles = StyleSheet.create({
   body: { gap: 14 },
   airline: { fontSize: 14, fontWeight: '700', letterSpacing: 0.3 },
   price: { fontSize: 40, fontWeight: '800' },
-  hint: { fontSize: 14, marginTop: -6 },
   block: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 8 },
   blockHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   blockTitle: { fontSize: 18, fontWeight: '800' },
@@ -197,5 +188,4 @@ const styles = StyleSheet.create({
   time: { fontSize: 16, fontWeight: '700' },
   flight: { fontSize: 13 },
   layover: { fontSize: 13, fontWeight: '700', marginLeft: 20, marginVertical: 4 },
-  legal: { fontSize: 13, lineHeight: 18 },
 });

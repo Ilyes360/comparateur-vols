@@ -9,6 +9,7 @@ import { MaxContentWidth } from '@/constants/theme';
 import { airportByCode } from '@/data/airports';
 import { cabinLabel, formatIsoDate, passengerLabel } from '@/domain/format';
 import { useAuth } from '@/features/auth/auth-context';
+import { welcomeMessage } from '@/features/auth/welcome';
 import { useOnline } from '@/hooks/use-online';
 import { useTheme } from '@/hooks/use-theme';
 import { deleteAlert, listAlerts, type PriceAlert } from '@/lib/auth-api';
@@ -70,17 +71,12 @@ export default function AccountScreen() {
               message="Le compte sera affiché dès que le réseau revient."
             />
           ) : auth.status === 'anonymous' ? (
-            <View style={styles.block}>
-              <Text style={[styles.body, { color: theme.text }]}>
-                Connectez-vous pour retrouver vos alertes. Deux comptes de démonstration sont prêts : Alice et Bruno.
-              </Text>
-              <Text style={[styles.body, { color: theme.textSecondary }]}>
-                Revenez à l’écran de connexion pour ouvrir un compte.
-              </Text>
-            </View>
+            <StateMessage title="Connexion requise" message="" />
           ) : (
             <View style={styles.block}>
-              <Text style={[styles.email, { color: theme.text }]}>{auth.email}</Text>
+              <Text accessibilityLiveRegion="polite" style={[styles.welcome, { color: theme.text }]}>
+                {welcomeMessage(auth.name)}
+              </Text>
               <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>
                 Alertes
               </Text>
@@ -100,10 +96,7 @@ export default function AccountScreen() {
                   onAction={() => alerts.refetch()}
                 />
               ) : alerts.data && alerts.data.length === 0 ? (
-                <StateMessage
-                  title="Aucune alerte"
-                  message="Sur les résultats, « Créer une alerte » enregistre ce trajet sur votre compte."
-                />
+                <StateMessage title="Aucune alerte" message="" />
               ) : (
                 <View style={styles.alerts}>
                   {(alerts.data ?? []).map((alert) => (
@@ -183,8 +176,7 @@ const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: MaxContentWidth, paddingTop: 20, gap: 12 },
   title: { fontSize: 32, fontWeight: '800' },
   label: { fontSize: 13, fontWeight: '700' },
-  body: { fontSize: 16, lineHeight: 22 },
-  email: { fontSize: 18, fontWeight: '700' },
+  welcome: { fontSize: 22, fontWeight: '800' },
   section: { fontSize: 20, fontWeight: '800', marginTop: 8 },
   block: { width: '100%', gap: 12 },
   loading: { paddingVertical: 24, alignItems: 'center', gap: 8 },

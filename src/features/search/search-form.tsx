@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AirportField } from '@/components/airport-field';
 import { DateField } from '@/components/date-field';
+import { OutcomeDialog, type Outcome } from '@/components/outcome-dialog';
 import { PrimaryButton } from '@/components/primary-button';
 import { airportByCode, type Airport } from '@/data/airports';
 import { closestAirportCode } from '@/lib/location';
@@ -23,20 +24,29 @@ export function SearchForm() {
   const [travelClass, setTravelClass] = useState<TravelClass>('ECONOMY');
   const [error, setError] = useState('');
   const [locating, setLocating] = useState(false);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   async function useMyPosition() {
     setLocating(true);
-    setError('');
     try {
       const code = await closestAirportCode();
       const airport = airportByCode(code);
       if (!airport) {
-        setError('Aucun aéroport connu à proximité.');
+        setOutcome({ ok: false, title: 'Échec', message: 'Aucun aéroport connu à proximité.' });
         return;
       }
       setOrigin(airport);
+      setOutcome({
+        ok: true,
+        title: 'Aéroport trouvé',
+        message: `${airport.city} (${airport.code}) est sélectionné comme départ.`,
+      });
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'La position est indisponible.');
+      setOutcome({
+        ok: false,
+        title: 'Échec',
+        message: caught instanceof Error ? caught.message : 'La position est indisponible.',
+      });
     } finally {
       setLocating(false);
     }
@@ -45,6 +55,11 @@ export function SearchForm() {
   function swapAirports() {
     setOrigin(destination);
     setDestination(origin);
+  }
+
+  function changeDeparture(value: string) {
+    setDepartureDate(value);
+    setReturnDate((current) => (current < value ? value : current));
   }
 
   function search() {
@@ -100,7 +115,7 @@ export function SearchForm() {
       <AirportField label="Arrivée" airport={destination} onChange={setDestination} />
 
       <View style={styles.dates}>
-        <DateField label="Départ" value={departureDate} onChange={setDepartureDate} />
+        <DateField label="Départ" value={departureDate} onChange={changeDeparture} />
         {roundTrip ? (
           <DateField label="Retour" value={returnDate} minimumDate={departureDate} onChange={setReturnDate} />
         ) : null}
@@ -161,6 +176,7 @@ export function SearchForm() {
         </Text>
       ) : null}
       <PrimaryButton label="Comparer les prix" onPress={search} accessibilityLabel="Comparer les prix" />
+      <OutcomeDialog outcome={outcome} onClose={() => setOutcome(null)} />
     </View>
   );
 }

@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OfferCard } from '@/components/offer-card';
 import { PrimaryButton } from '@/components/primary-button';
-import { SourceNote } from '@/components/source-note';
 import { StateMessage } from '@/components/state-message';
 import { airportByCode } from '@/data/airports';
 import type { FlightOffer, FlightSearch } from '@/domain/contract';
@@ -120,7 +119,6 @@ export default function ResultsScreen() {
             }
             ListHeaderComponent={
               <View style={styles.header}>
-                {query.data ? <SourceNote source={query.data.source} /> : null}
                 <View style={styles.filters}>
                   <FilterChip label="Prix" selected={sort === 'price'} onPress={() => setSort('price')} />
                   <FilterChip label="Durée" selected={sort === 'duration'} onPress={() => setSort('duration')} />
@@ -163,11 +161,7 @@ export default function ResultsScreen() {
               <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: theme.text }]}>
                 {notice}
               </Text>
-            ) : (
-              <Text style={[styles.notice, { color: theme.textSecondary }]}>
-                L’alerte sera enregistrée sur votre compte.
-              </Text>
-            )}
+            ) : null}
             <PrimaryButton
               label={saving ? 'Enregistrement…' : 'Créer une alerte'}
               onPress={() => void saveAlert()}
