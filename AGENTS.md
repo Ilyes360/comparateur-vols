@@ -4,7 +4,7 @@
 
 Le modèle de structure est le parcours React Native de Clément Grosieux, lu depuis [llms.txt](https://clement-grosieux-m2-react-native.vercel.app/llms.txt) et conservé pour la suite. Il fixe le ton en français, le découpage par écrans Expo Router, les cinq états d’un écran de données, SecureStore pour le jeton, AsyncStorage pour une préférence, et la checklist de la notion 110 pour la sécurité.
 
-Le cahier des charges appliqué est la checklist du projet final (fichier « Projet final »). Seule la partie obligatoire a été faite. La partie bonus (page de confidentialité, module natif, TestFlight, mise à jour OTA, fonction IA dans l’app, hors-ligne synchronisé, widget, Maestro dans EAS Workflows) n’a pas été faite. La partie facultative non plus : pas de development build, pas d’intégration continue.
+Le cahier des charges appliqué est la checklist du projet final (fichier « Projet final »). Seule la partie obligatoire a été faite. La partie bonus (page de confidentialité, module natif, TestFlight, mise à jour OTA, fonction IA dans l’app, hors-ligne synchronisé, widget, Maestro dans EAS Workflows) n’a pas été faite. La partie facultative non plus : pas d’intégration continue.
 
 ## Comment le travail s’est passé
 
