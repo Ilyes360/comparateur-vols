@@ -87,7 +87,7 @@ npm run test:components
 npm run typecheck
 ```
 
-`npm test` lance les tests unitaires (durée, validation, aéroport le plus proche) et les règles d’accès avec deux comptes.
+`npm test` lance les tests unitaires (durée, validation, aéroport le plus proche, transformation d’une offre Google Flights) et les règles d’accès avec deux comptes.
 
 `npm run test:components` lance deux tests de composant : le bouton principal et le message d’état.
 

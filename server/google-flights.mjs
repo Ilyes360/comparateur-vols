@@ -66,6 +66,30 @@ function offerId(itineraries) {
     .join('_');
 }
 
+export function mapFlightResults(results, buildBookingUrl) {
+  const rows = Array.isArray(results) ? results : [];
+  const offers = [];
+  for (const row of rows) {
+    const parts = Array.isArray(row) ? row : [row];
+    const outbound = toItinerary(parts[0]);
+    const inbound = parts[1] ? toItinerary(parts[1]) : null;
+    const price = comboPrice(parts);
+    if (!outbound || price == null) continue;
+    const itineraries = inbound ? [outbound, inbound] : [outbound];
+    offers.push({
+      id: offerId(itineraries),
+      price,
+      currency: parts[parts.length - 1]?.currency || parts[0]?.currency || 'EUR',
+      airlineName: airlineName(itineraries),
+      outbound,
+      ...(inbound ? { inbound } : {}),
+      bookingUrl: buildBookingUrl(parts.length > 1 ? parts : parts[0]),
+    });
+    if (offers.length >= 20) break;
+  }
+  return offers;
+}
+
 export async function searchGoogleFlights(search) {
   const key = JSON.stringify(search);
   const cached = cache.get(key);
@@ -115,32 +139,15 @@ export async function searchGoogleFlights(search) {
     throw new Error(message || 'Google Flights n’a pas renvoyé d’offres.');
   }
 
-  const rows = Array.isArray(results) ? results : [];
-  const offers = [];
-  for (const row of rows) {
-    const parts = Array.isArray(row) ? row : [row];
-    const outbound = toItinerary(parts[0]);
-    const inbound = parts[1] ? toItinerary(parts[1]) : null;
-    const price = comboPrice(parts);
-    if (!outbound || price == null) continue;
-    const itineraries = inbound ? [outbound, inbound] : [outbound];
-    offers.push({
-      id: offerId(itineraries),
-      price,
-      currency: parts[parts.length - 1]?.currency || parts[0]?.currency || 'EUR',
-      airlineName: airlineName(itineraries),
-      outbound,
-      ...(inbound ? { inbound } : {}),
-      bookingUrl: client.buildFlightBookingUrl(parts.length > 1 ? parts : parts[0], {
-        currency: 'EUR',
-        language: 'fr',
-        country: 'FR',
-        seatType: SEAT[search.travelClass] ?? SeatType.ECONOMY,
-        passengerInfo: { adults: search.adults, children: 0, infants_in_seat: 0, infants_on_lap: 0 },
-      }),
-    });
-    if (offers.length >= 20) break;
-  }
+  const offers = mapFlightResults(results, (itinerary) =>
+    client.buildFlightBookingUrl(itinerary, {
+      currency: 'EUR',
+      language: 'fr',
+      country: 'FR',
+      seatType: SEAT[search.travelClass] ?? SeatType.ECONOMY,
+      passengerInfo: { adults: search.adults, children: 0, infants_in_seat: 0, infants_on_lap: 0 },
+    }),
+  );
 
   cache.set(key, { offers, expiresAt: Date.now() + CACHE_MS });
   return offers;
